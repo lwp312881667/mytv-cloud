@@ -322,10 +322,15 @@ def main():
         return float(x["_info"]) if isinstance(x["_info"], (int, float)) else 99.0
 
     grouped = collections.defaultdict(list)
+    AD_NAME = re.compile(r"(休闲推荐|热门推荐|广告|推广|宣传|扫码|红包|测试台|试看|购物推荐)", re.I)
+    AD_URL = re.compile(r"(ad\.m3u8|id=ad|tvad|kdsvod|/advert|/guanggao)", re.I)
     for x in ok:
         if "example.com" in x["url"] or "更新时间" in x["name"] or "支持作者" in x["name"] or "更新时间" in (x["group"] or ""):
             continue
         if re.match(r"^\d{4}-\d{2}-\d{2}", x["name"]):
+            continue
+        if AD_NAME.search(x["name"] or "") or AD_URL.search(x["url"]):
+            print(f"[skip-ad] {x['name']} {x['url'][:60]}")
             continue
         g, nm = decide(x["group"], x["name"])
         nm = pad(nm)
