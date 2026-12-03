@@ -26,6 +26,7 @@ CANDS = [
                "https://cdn.jsdelivr.net/gh/zwc456baby/iptv_alive@master/live.txt"]),
     ("itvlist", ["https://cdn.jsdelivr.net/gh/mzky/checklist@master/itvlist.m3u"]),
     ("hd", ["LOCAL:hd_local.m3u"]),
+    ("kds", ["LOCAL:kds_raw.json"]),
 ]
 
 PROV = ["北京", "上海", "天津", "重庆", "河北", "山西", "辽宁", "吉林", "黑龙江", "江苏", "浙江",
@@ -88,6 +89,50 @@ def parse_m3u(tag, text, out):
             out.append({"src": tag, "group": cur, "name": name, "url": ln})
 
 
+MIN_SEG = 20 * 1024  # 真视频分片体积下限，用于剔掉只回 1KB 错误包的假线路
+
+
+def fetch_blob(url, limit=65536):
+    h = {"User-Agent": UA}
+    r = urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=8, context=ctx)
+    b = r.read(limit)
+    r.close()
+    return b
+
+
+def segment_ok(base, body):
+    """m3u8 首层通过后，再拉首个分片，确认真有视频数据。"""
+    txt = body.decode("utf-8", "ignore")
+    if "#EXT" not in txt:
+        return True
+    cands = []
+    for ln in txt.splitlines():
+        ln = ln.strip()
+        if not ln or ln.startswith("#"):
+            continue
+        cands.append(ln if ln.startswith("http") else base.rsplit("/", 1)[0] + "/" + ln)
+        if len(cands) >= 3:
+            break
+    for cu in cands:
+        try:
+            b2 = fetch_blob(cu, limit=MIN_SEG + 1024)
+            if len(b2) >= MIN_SEG and not b2.lstrip()[:1] == b"<":
+                return True
+        except Exception:
+            continue
+    return False
+
+
+def kds_deep_ok(url):
+    try:
+        b = fetch_blob(url, limit=131072)
+        if b"#EXT" not in b:
+            return len(b) >= MIN_SEG
+        return segment_ok(url.split("?")[0], b)
+    except Exception:
+        return False
+
+
 def probe(item):
     url = item["url"]
     try:
@@ -101,6 +146,8 @@ def probe(item):
         body = r.read(1500)
         r.close()
         ok = code in (200, 206) and (b"#EXTM3U" in body or b"#EXTINF" in body or b"\x47" in body)
+        if ok and item["src"] == "kds":
+            ok = kds_deep_ok(url)  # 超级iTV 库里大量线路只回 1KB 空包
         item["_st"] = "ok" if ok else "bad"
         item["_info"] = round(time.time() - t0, 2)
     except Exception as e:
@@ -109,19 +156,34 @@ def probe(item):
     return item
 
 
+def load_kds(channels):
+    """超级iTV 原始源表（json）转成统一条目。"""
+    data = json.load(open(os.path.join(BASE, "kds_raw.json"), encoding="utf-8"))
+    before = len(channels)
+    for it in data["items"]:
+        prov = (it.get("prov") or "").strip()
+        g = prov + "频道" if prov in PROV else ""
+        channels.append({"src": "kds", "group": g, "name": (it["name"] or "").strip(), "url": it["url"]})
+    return len(channels) - before
+
+
 def main():
     channels = []
     for tag, urls in CANDS:
         got = False
         for u in urls:
             try:
-                if u.startswith("LOCAL:"):
-                    text = open(os.path.join(BASE, u[6:]), encoding="utf-8").read()
+                if tag == "kds":
+                    n = load_kds(channels)
                 else:
-                    text = http_get(u, referer="https://iptv.hacks.tools/" if tag == "hacks" else None)
-                before = len(channels)
-                parse_m3u(tag, text, channels)
-                print(f"[fetch] {tag} ok {len(channels)-before} 条")
+                    if u.startswith("LOCAL:"):
+                        text = open(os.path.join(BASE, u[6:]), encoding="utf-8").read()
+                    else:
+                        text = http_get(u, referer="https://iptv.hacks.tools/" if tag == "hacks" else None)
+                    before = len(channels)
+                    parse_m3u(tag, text, channels)
+                    n = len(channels) - before
+                print(f"[fetch] {tag} ok {n} 条")
                 got = True
                 break
             except Exception as e:
@@ -135,8 +197,11 @@ def main():
         for tag, urls in CANDS:
             for u in urls:
                 try:
-                    text = open(os.path.join(BASE, u[6:]), encoding="utf-8").read() if u.startswith("LOCAL:") else http_get(u)
-                    parse_m3u(tag, text, channels)
+                    if tag == "kds":
+                        load_kds(channels)
+                    else:
+                        text = open(os.path.join(BASE, u[6:]), encoding="utf-8").read() if u.startswith("LOCAL:") else http_get(u)
+                        parse_m3u(tag, text, channels)
                     break
                 except Exception:
                     pass
