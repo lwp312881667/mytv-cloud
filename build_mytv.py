@@ -284,8 +284,6 @@ def main():
                 continue
             seen.add(x["url"])
             keep.append(x)
-            if len(keep) >= 3:
-                break
         for x in keep:
             lines.append(f'#EXTINF:-1 group-title="{g}",{nm}')
             lines.append(x["url"])
