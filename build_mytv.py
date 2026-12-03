@@ -258,6 +258,8 @@ def main():
             return SHORT_PROV[base] + "频道"
         if base in ("地方", "其他地方", "其他", "其他地区"):
             return "其他频道"
+        if base in ("央视付费", "央视收费", "央视精品", "付费"):
+            return "央视频道"
         return g
 
     def decide(g0, n0):
@@ -295,8 +297,8 @@ def main():
             return "教育频道", n
         if re.match(r"^CGTN", n, re.I):
             return "国际频道", n
-        if re.search(r"CCTV(女性时尚|怀旧剧场|文化精品|第一剧场|台球|赛事|风云剧场)", n, re.I) or n == "兵器科技":
-            return "央视付费频道", n
+        if re.search(r"CCTV(女性时尚|怀旧剧场|文化精品|第一剧场|台球|赛事|风云剧场)", n, re.I) or n in ("兵器科技", "高清综合"):
+            return "央视频道", n
         if re.search(r"CCTV|央视", n, re.I):
             return "央视频道", n
         if n in SHORT_HENAN:
@@ -357,7 +359,7 @@ def main():
         x["_g"], x["_n"] = g, nm
         grouped[(g, nm)].append(x)
 
-    GROUP_ORDER = ["央视频道", "4K/8K超高清", "央视付费频道", "教育频道", "卫视频道", "港澳台频道",
+    GROUP_ORDER = ["央视频道", "4K/8K超高清", "教育频道", "卫视频道", "港澳台频道",
                    "电影频道", "纪录频道", "体育频道", "少儿频道", "国际频道", "音乐频道",
                    "游戏频道", "春晚频道"] + [p + "频道" for p in PROV] + ["其他频道"]
     RANK = {g: i for i, g in enumerate(GROUP_ORDER)}
