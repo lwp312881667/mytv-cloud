@@ -240,9 +240,29 @@ def main():
     def clean(g):
         return re.sub(r"^[^0-9A-Za-z\u4e00-\u9fa5]+", "", g or "").strip()
 
+    SHORT_PROV = {"内": "内蒙古", "蒙": "内蒙古", "京": "北京", "沪": "上海", "津": "天津",
+                  "渝": "重庆", "冀": "河北", "晋": "山西", "辽": "辽宁", "吉": "吉林",
+                  "黑": "黑龙江", "苏": "江苏", "浙": "浙江", "皖": "安徽", "闽": "福建",
+                  "赣": "江西", "鲁": "山东", "豫": "河南", "鄂": "湖北", "湘": "湖南",
+                  "粤": "广东", "桂": "广西", "琼": "海南", "川": "四川", "蜀": "四川",
+                  "黔": "贵州", "滇": "云南", "藏": "西藏", "陕": "陕西", "秦": "陕西",
+                  "甘": "甘肃", "陇": "甘肃", "青": "青海", "宁": "宁夏", "新": "新疆",
+                  "疆": "新疆"}
+
+    def fix_group(g):
+        """把'内''蒙'这类省份简称分组补全成标准省份分组。"""
+        if not g:
+            return g
+        base = g.replace("频道", "").replace("台", "").strip()
+        if base in SHORT_PROV:
+            return SHORT_PROV[base] + "频道"
+        if base in ("地方", "其他地方", "其他", "其他地区"):
+            return "其他频道"
+        return g
+
     def decide(g0, n0):
         n = ALIAS.get(n0, n0)
-        g = clean(g0)
+        g = fix_group(clean(g0))
         if g == "港·澳·台":
             g = "港澳台频道"
         if g in ("影视频道", "经典剧场", "解说频道"):
@@ -271,7 +291,7 @@ def main():
             return "新疆频道", n
         if "卫视" in n:
             return "卫视频道", n
-        if re.match(r"^CETV", n, re.I):
+        if re.match(r"^CETV", n, re.I) or re.search(r"中学生|新影|教育|教科", n):
             return "教育频道", n
         if re.match(r"^CGTN", n, re.I):
             return "国际频道", n
@@ -306,10 +326,10 @@ def main():
                 if p in n:
                     hit = p + "频道"
         if hit:
-            return hit, n
+            return fix_group(hit), n
         if g in ("地方频道", "小地方"):
             return "其他频道", n
-        return g, n
+        return fix_group(g), n
 
     def pad(nm):
         nm = re.sub(r"(?i)(\d+)\s*k", lambda m: m.group(1) + "K", nm)
