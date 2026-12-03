@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""云端聚合：抓多个 IPTV 源 -> 并发探测 -> 归一/分组/排序 -> 输出 output/mytv.m3u
+纯标准库，可在 GitHub Actions 上运行。
+"""
+import json, os, re, ssl, sys, time, collections, urllib.request
+import concurrent.futures
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+OUT_DIR = os.path.join(BASE, "output")
+OUT_FILE = os.path.join(OUT_DIR, "mytv.m3u")
+
+ctx = ssl.create_default_context()
+ctx.check_hostname = False
+ctx.verify_mode = ssl.CERT_NONE
+UA = "Mozilla/5.0 (Linux; Android 9) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36"
+
+CANDS = [
+    ("Guovin", ["https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u",
+                "https://cdn.jsdelivr.net/gh/Guovin/iptv-api@gd/output/result.m3u"]),
+    ("vbskycn", ["https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.m3u",
+                 "https://cdn.jsdelivr.net/gh/vbskycn/iptv@master/tv/iptv4.m3u"]),
+    ("peter", ["https://peterhchina.github.io/iptv/IPTV-V4.m3u"]),
+    ("hacks", ["https://live.hacks.tools/tv/iptv4.m3u"]),
+    ("alive", ["https://raw.githubusercontent.com/zwc456baby/iptv_alive/master/live.txt",
+               "https://cdn.jsdelivr.net/gh/zwc456baby/iptv_alive@master/live.txt"]),
+    ("itvlist", ["https://cdn.jsdelivr.net/gh/mzky/checklist@master/itvlist.m3u"]),
+    ("hd", ["LOCAL:hd_local.m3u"]),
+]
+
+PROV = ["北京", "上海", "天津", "重庆", "河北", "山西", "辽宁", "吉林", "黑龙江", "江苏", "浙江",
+        "安徽", "福建", "江西", "山东", "河南", "湖北", "湖南", "广东", "广西", "海南", "四川",
+        "贵州", "云南", "西藏", "陕西", "甘肃", "青海", "宁夏", "新疆", "内蒙古"]
+
+ALIAS = {
+    "上海卫视": "东方卫视", "上海东方卫视": "东方卫视", "东方卫视高清": "东方卫视",
+    "少儿卫视": "卡酷少儿", "BTV卡酷": "卡酷少儿", "卡酷动画": "卡酷少儿",
+    "北京卡酷少儿": "卡酷少儿", "卡酷少儿卫视": "卡酷少儿", "河北少儿科教": "河北少儿",
+    "金鹰卡通卫视": "金鹰卡通", "炫动卡通卫视": "炫动卡通", "嘉佳卡通卫视": "嘉佳卡通",
+    "优漫卡通卫视": "优漫卡通", "福建东南卫视": "东南卫视", "东南卫视高清": "东南卫视",
+    "兵团卫": "兵团卫视", "南国都市": "广东南方都市", "新视觉": "上海新视觉",
+    "经济科教": "广东经济科教", "福建海峡卫视": "海峡卫视", "陕西农林卫视": "农林卫视",
+    "CCTV5测试": "CCTV-5", "CCTV9测试": "CCTV-9", "中国教育": "CETV-1", "CETV1": "CETV-1",
+    "CETV2": "CETV-2", "CETV3": "CETV-3", "CETV4": "CETV-4",
+    "余杭未来E频道": "余杭未来E", "余杭综合频道": "余杭综合", "浙江钱江频道": "浙江钱江",
+    "萧山生活频道": "萧山生活", "邯郸公共频道": "邯郸公共", "浙江数码时代": "数码时代",
+    "上海第一财经": "第一财经", "电影谍战片": "电影谍战", "湖南金鹰纪实": "金鹰纪实",
+    "湖南金鹰卡通": "金鹰卡通", "上海哈哈炫动": "炫动卡通", "广东嘉佳卡通": "嘉佳卡通",
+    "江苏优漫卡通": "优漫卡通", "北京卡酷动画卫视": "卡酷少儿",
+    "南方五": "广东少儿", "南方少儿": "广东少儿", "南方电视台少儿": "广东少儿",
+    "CCTV14": "CCTV-14", "CCTV14少儿": "CCTV-14", "CCTV-14少儿": "CCTV-14",
+    "CCTV5+": "CCTV-5+", "CCTV5加": "CCTV-5+",
+}
+
+SHORT_HENAN = {"新闻综合", "梨园", "中华特产", "四海钓鱼", "环球旅游", "都市", "公共",
+               "民生", "新闻", "都市报道", "党建新闻"}
+
+
+def http_get(url, referer=None, timeout=30):
+    h = {"User-Agent": UA}
+    if referer:
+        h["Referer"] = referer
+    req = urllib.request.Request(url, headers=h)
+    return urllib.request.urlopen(req, timeout=timeout, context=ctx).read().decode("utf-8", "ignore")
+
+
+def parse_m3u(tag, text, out):
+    cur, name = "", ""
+    for ln in text.splitlines():
+        ln = ln.strip()
+        if not ln:
+            continue
+        if "#genre#" in text and "#EXTM3U" not in text:
+            if ln.endswith(",#genre#"):
+                cur = ln[:-8]
+            elif "," in ln:
+                nm, url = ln.split(",", 1)
+                out.append({"src": tag, "group": cur, "name": nm.strip(), "url": url.strip()})
+            continue
+        if ln.startswith("#EXTINF"):
+            m = re.search(r'group-title="([^"]*)"', ln)
+            if m:
+                cur = m.group(1)
+            tail = re.match(r"#EXTINF[^,]*,(.*)$", ln)
+            if tail:
+                name = tail.group(1).strip()
+        elif ln.startswith("http"):
+            out.append({"src": tag, "group": cur, "name": name, "url": ln})
+
+
+def probe(item):
+    url = item["url"]
+    try:
+        t0 = time.time()
+        h = {"User-Agent": UA, "Range": "bytes=0-1500"}
+        if item["src"] == "hacks":
+            h["Referer"] = "https://iptv.hacks.tools/"
+        req = urllib.request.Request(url, headers=h)
+        r = urllib.request.urlopen(req, timeout=6, context=ctx)
+        code = r.status
+        body = r.read(1500)
+        r.close()
+        ok = code in (200, 206) and (b"#EXTM3U" in body or b"#EXTINF" in body or b"\x47" in body)
+        item["_st"] = "ok" if ok else "bad"
+        item["_info"] = round(time.time() - t0, 2)
+    except Exception as e:
+        item["_st"] = "fail"
+        item["_info"] = str(e)[:40]
+    return item
+
+
+def main():
+    channels = []
+    for tag, urls in CANDS:
+        got = False
+        for u in urls:
+            try:
+                if u.startswith("LOCAL:"):
+                    text = open(os.path.join(BASE, u[6:]), encoding="utf-8").read()
+                else:
+                    text = http_get(u, referer="https://iptv.hacks.tools/" if tag == "hacks" else None)
+                before = len(channels)
+                parse_m3u(tag, text, channels)
+                print(f"[fetch] {tag} ok {len(channels)-before} 条")
+                got = True
+                break
+            except Exception as e:
+                print(f"[fetch] {tag} fail {str(e)[:60]}")
+        if not got:
+            print(f"[fetch] {tag} 全部失败")
+
+    if len(channels) < 800:
+        print("[fetch] 总数过少，重试一轮")
+        channels = []
+        for tag, urls in CANDS:
+            for u in urls:
+                try:
+                    text = open(os.path.join(BASE, u[6:]), encoding="utf-8").read() if u.startswith("LOCAL:") else http_get(u)
+                    parse_m3u(tag, text, channels)
+                    break
+                except Exception:
+                    pass
+        if len(channels) < 800:
+            print("抓取失败，终止")
+            sys.exit(1)
+
+    print(f"[fetch] 共 {len(channels)} 条，开始探测")
+    with concurrent.futures.ThreadPoolExecutor(max_workers=48) as ex:
+        res = list(ex.map(probe, channels))
+    ok = [x for x in res if x["_st"] == "ok"]
+    print(f"[probe] 可用 {len(ok)}/{len(res)}")
+    if not ok:
+        sys.exit(1)
+
+    # 规则表
+    M = json.load(open(os.path.join(BASE, "city_prov.json"), encoding="utf-8"))
+    LM = json.load(open(os.path.join(BASE, "local_map.json"), encoding="utf-8"))
+    LM["新闻综合"] = "河南频道"
+    LM["普陀新闻综合"] = "浙江频道"
+    LM["清河新闻综合"] = "河北频道"
+    M["山歌"] = "广西频道"
+    M["数码时代"] = "浙江频道"
+
+    names = {x["name"] for x in ok}
+    used = {}
+    for k in sorted(M, key=len, reverse=True):
+        if len(k) < 2:
+            continue
+        if any(n.startswith(k) for n in names) or (len(k) >= 3 and any(k in n for n in names)):
+            used[k] = M[k]
+    used.update(LM)
+    used.update({"呼市": "内蒙古频道", "乌市": "新疆频道", "兵团": "新疆频道"})
+    K = sorted(used, key=len, reverse=True)
+
+    def clean(g):
+        return re.sub(r"^[^0-9A-Za-z\u4e00-\u9fa5]+", "", g or "").strip()
+
+    def decide(g0, n0):
+        n = ALIAS.get(n0, n0)
+        g = clean(g0)
+        if g == "港·澳·台":
+            g = "港澳台频道"
+        if g in ("影视频道", "经典剧场", "解说频道"):
+            g = "电影频道"
+        if g in ("动画频道", "卡通频道", "儿童频道", "动漫频道"):
+            g = "少儿频道"
+        if g == "备用频道":
+            g = "其他频道"
+        if g in ("体育频道", "咪咕赛事"):
+            g = "体育频道"
+        if re.search(r"4K|8K|超高清|UHD", n, re.I):
+            return "4K/8K超高清", n
+        if re.search(r"少儿|卡通|动画|动漫", n):
+            return "少儿频道", n
+        if "香港卫视" in n or "人间卫视" in n:
+            return "港澳台频道", n
+        if re.search(r"TVB|翡翠|明珠台|凤凰|星空|香港|澳门|台湾|中天|东森|三立|台视|华视|中视|开电视|NOW|天映|Viutv|J2|无线|纬来|靖天", n, re.I):
+            return "港澳台频道", n
+        if n == "五华台":
+            return "广东频道", n
+        if n == "之江纪录":
+            return "浙江频道", n
+        if "金鹰纪实" in n:
+            return "纪录频道", n
+        if "兵团" in n:
+            return "新疆频道", n
+        if "卫视" in n:
+            return "卫视频道", n
+        if re.match(r"^CETV", n, re.I):
+            return "教育频道", n
+        if re.match(r"^CGTN", n, re.I):
+            return "国际频道", n
+        if re.search(r"CCTV(女性时尚|怀旧剧场|文化精品|第一剧场|台球|赛事|风云剧场)", n, re.I) or n == "兵器科技":
+            return "央视付费频道", n
+        if re.search(r"CCTV|央视", n, re.I):
+            return "央视频道", n
+        if n in SHORT_HENAN:
+            return ("上海频道" if "上海" in g else "河南频道"), n
+        if n == "数码时代":
+            return "浙江频道", n
+        if n == "山歌":
+            return "广西频道", n
+        hit = used.get(n)
+        if not hit:
+            for p in PROV:
+                if n.startswith(p):
+                    hit = p + "频道"
+                    break
+        if not hit:
+            for k in K:
+                if n.startswith(k):
+                    hit = used[k]
+                    break
+        if not hit:
+            for k in K:
+                if len(k) >= 3 and k in n:
+                    hit = used[k]
+                    break
+        if not hit:
+            for p in PROV:
+                if p in n:
+                    hit = p + "频道"
+        if hit:
+            return hit, n
+        if g in ("地方频道", "小地方"):
+            return "其他频道", n
+        return g, n
+
+    def pad(nm):
+        nm = re.sub(r"(?i)(\d+)\s*k", lambda m: m.group(1) + "K", nm)
+        m = re.match(r"^CCTV[- ]?(\d{1,2})(.*)$", nm, re.I)
+        if m:
+            return "CCTV-" + m.group(1).zfill(2) + (m.group(2) or "")
+        return nm
+
+    def sort_time(x):
+        return float(x["_info"]) if isinstance(x["_info"], (int, float)) else 99.0
+
+    grouped = collections.defaultdict(list)
+    for x in ok:
+        if "example.com" in x["url"] or "更新时间" in x["name"] or "支持作者" in x["name"] or "更新时间" in (x["group"] or ""):
+            continue
+        if re.match(r"^\d{4}-\d{2}-\d{2}", x["name"]):
+            continue
+        g, nm = decide(x["group"], x["name"])
+        nm = pad(nm)
+        x["_g"], x["_n"] = g, nm
+        grouped[(g, nm)].append(x)
+
+    GROUP_ORDER = ["央视频道", "4K/8K超高清", "央视付费频道", "教育频道", "卫视频道", "港澳台频道",
+                   "电影频道", "纪录频道", "体育频道", "少儿频道", "国际频道", "音乐频道",
+                   "游戏频道", "春晚频道"] + [p + "频道" for p in PROV] + ["其他频道"]
+    RANK = {g: i for i, g in enumerate(GROUP_ORDER)}
+
+    def gkey(kv):
+        return (RANK.get(kv[0][0], 900), kv[0][1])
+
+    lines = []
+    for (g, nm), lst in sorted(grouped.items(), key=gkey):
+        lst.sort(key=sort_time)
+        seen, keep = set(), []
+        for x in lst:
+            if x["url"] in seen:
+                continue
+            seen.add(x["url"])
+            keep.append(x)
+            if len(keep) >= 3:
+                break
+        for x in keep:
+            lines.append(f'#EXTINF:-1 group-title="{g}",{nm}')
+            lines.append(x["url"])
+
+    os.makedirs(OUT_DIR, exist_ok=True)
+    with open(OUT_FILE, "w", encoding="utf-8") as f:
+        f.write("#EXTM3U\n" + "\n".join(lines) + "\n")
+    print(f"[out] 频道 {len(grouped)} 台 / 线路 {len(lines)//2} 条 / {round(os.path.getsize(OUT_FILE)/1024,1)}KB")
+
+
+if __name__ == "__main__":
+    main()
