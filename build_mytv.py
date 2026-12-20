@@ -469,7 +469,7 @@ def main():
             return "纪录频道", n
         if re.search(r"体育|赛事|足球|篮球|网球|台球|电竞|健身|垂钓|武术|乒乓|羽毛球|赛车|棋", n, re.I):
             return "体育频道", n
-        if re.search(r"美国之音|VOA|CNN|BBC|HBO|Discovery|Fox|NHK|KBS|新加坡|朝鲜|半岛|泰国|俄罗斯|BRICS|澳州|欧洲", n, re.I):
+        if re.search(r"美国之音|VOA|CNN|BBC|HBO|Discovery|Fox|NHK|KBS|新加坡|朝鲜中央|半岛|泰国|俄罗斯|BRICS|澳州|欧洲", n, re.I):
             return "国际频道", n        # 影视点播/剧集库里的一堆片名，统一进电影频道
         if g.replace("频道", "") in ("电影", "影视", "电视剧", "剧场", "影院", "剧集", "热播", "追剧"):
             return "电影频道", n
