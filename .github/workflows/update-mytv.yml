@@ -10,12 +10,19 @@ on:
 permissions:
   contents: write
 
+# 同一时间只允许一个构建任务，避免两个任务同时 push 撞车
+concurrency:
+  group: update-mytv
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -26,8 +33,28 @@ jobs:
 
       - name: Commit result
         run: |
+          set -e
           git config user.name "mytv-bot"
           git config user.email "bot@users.noreply.github.com"
+          if [ ! -s output/mytv.m3u ]; then
+            echo "output/mytv.m3u 为空，放弃提交"
+            exit 1
+          fi
+          if [ -z "$(git status --porcelain output/mytv.m3u)" ]; then
+            echo "内容无变化，跳过提交"
+            exit 0
+          fi
           git add output/mytv.m3u
-          git commit -m "update $(date +%F' '%H:%M) $(wc -l < output/mytv.m3u) lines" || echo "no change"
-          git push
+          git commit -m "update $(date +%F' '%H:%M) $(wc -l < output/mytv.m3u) lines"
+          # 远端可能已被别的提交推进（排队任务/手动提交），先 rebase 再推，失败重试
+          for i in 1 2 3 4 5; do
+            if git pull --rebase --autostash origin main && git push origin HEAD:main; then
+              echo "push 成功（第 $i 次）"
+              exit 0
+            fi
+            echo "push 失败，第 $i 次重试…"
+            git rebase --abort 2>/dev/null || true
+            sleep 8
+          done
+          echo "push 连续失败，放弃"
+          exit 1
