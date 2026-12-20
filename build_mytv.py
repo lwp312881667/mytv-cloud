@@ -479,6 +479,8 @@ def main():
             return "音乐频道", n
         if re.search(r"电影|影院|影视|剧场|剧集|连续剧|电视剧", n):
             return "电影频道", n
+        if re.match(r"^QTV[- ]?\d", n, re.I):  # 青岛电视台 QTV-1/2/5
+            return "山东频道", n
         if len(n) >= 2 and ASCII_RE.match(n):  # 拼音/英文都还原不了的外台
             return "国际频道", n
         if n == "数码时代":
