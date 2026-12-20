@@ -52,3 +52,20 @@ https://raw.githubusercontent.com/lwp312881667/mytv-cloud/main/output/mytv.m3u
 `Ftindy/IPTV-URL` 仓库及 `IPTV.m3u`、`4K.m3u` 等路径实测均返回 404，已确认不可用，未并入。
 
 去重策略：同一 URL 只探测一次；文件名中的 `50 FPS`、`HEVC`、`HD`、`(1080p)`、`[Not 24/7]` 等画质/状态标记统一剥离后归到同一频道，`CCTV 1 综合` 与 `CCTV-01` 会合并为 `CCTV-01`。
+
+### 超级 iTV（云帆直播）频道库 `kds_raw.json`
+
+这批台来自小米电视上的 `com.cjitv.tvhd`（App 内名“云帆直播”，包内标识 `cc.yftv.tvhd`）。它的频道库不在任何公开源里：
+
+- App 启动时请求 `http://<节点>:88/api/get_status2024.php?listtype=bq&...&key=<设备签名>`，返回的是 base64 密文；解密在 native 层完成（`libencrypt.so` 的 `NativeEncrypt.decrypt`，配合 `assets/global.xiri`）。
+- 解密后的明文只落在电视私有目录：`db/kdshd.db`、`f/source_list0.txt`，云端 Actions 访问不到。
+
+所以这一份**不能像其它源那样每天自动抓**，只能从电视上取。取法（电视开机、与电脑同一局域网、电视已开 ADB 调试）：
+
+```powershell
+python refresh_cjitv.py 192.168.5.106
+```
+
+脚本会 `adb backup`（电视上点“确定”）→ 解包 → 用 `make_kds.py` 生成 `kds_raw.json` → 提交本仓库 → 触发重建。
+
+这套库变化很慢：2026-12-03 → 2026-12-20 的十七天里，5868 条线路只换掉约 1%（新增 49、消失 50），频道 1492 → 1483。一个月刷一次足够；期间失效线路由每次构建的探活自动剔除，同名频道由其它每日更新的源补齐。
