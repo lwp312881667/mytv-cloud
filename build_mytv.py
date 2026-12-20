@@ -5,6 +5,10 @@
 """
 import json, os, re, ssl, sys, time, collections, urllib.request
 import concurrent.futures
+try:
+    from pypinyin import lazy_pinyin
+except Exception:
+    lazy_pinyin = None
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR = os.path.join(BASE, "output")
@@ -18,6 +22,18 @@ UA = "Mozilla/5.0 (Linux; Android 9) AppleWebKit/537.36 Chrome/120 Mobile Safari
 CANDS = [
     ("Guovin", ["https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u",
                 "https://cdn.jsdelivr.net/gh/Guovin/iptv-api@gd/output/result.m3u"]),
+    # Guovin 的 IPv6/4K 优化版（其中 IPv4 线路仍然保留，纯 IPv6 会被过滤）
+    ("guovin6", ["https://cdn.jsdelivr.net/gh/Guovin/iptv-api@gd/output/ipv6/result.m3u",
+                 "https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/ipv6/result.m3u"]),
+    # fanmingming/live：4K/8K 覆盖最全，域名走不通时回落 raw
+    ("fanmingming", ["https://live.fanmingming.cn/tv/m3u/itv.m3u",
+                     "https://raw.githubusercontent.com/fanmingming/live/main/tv/m3u/itv.m3u",
+                     "https://cdn.jsdelivr.net/gh/fanmingming/live@main/tv/m3u/itv.m3u"]),
+    # CCSH/IPTV：每日采集整合，频道量最大
+    ("ccsh", ["https://raw.githubusercontent.com/CCSH/IPTV/main/live.m3u",
+              "https://cdn.jsdelivr.net/gh/CCSH/IPTV@main/live.m3u"]),
+    # iptv-org 中国区筛选版（全球总集含境外台，不并入）
+    ("iptvorg", ["https://iptv-org.github.io/iptv/countries/cn.m3u"]),
     ("vbskycn", ["https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.m3u",
                  "https://cdn.jsdelivr.net/gh/vbskycn/iptv@master/tv/iptv4.m3u"]),
     ("peter", ["https://peterhchina.github.io/iptv/IPTV-V4.m3u"]),
@@ -51,10 +67,105 @@ ALIAS = {
     "南方五": "广东少儿", "南方少儿": "广东少儿", "南方电视台少儿": "广东少儿",
     "CCTV14": "CCTV-14", "CCTV14少儿": "CCTV-14", "CCTV-14少儿": "CCTV-14",
     "CCTV5+": "CCTV-5+", "CCTV5加": "CCTV-5+",
+    "旅游卫视": "海南卫视", "海南旅游卫视": "海南卫视",
+    "CCTV少儿": "CCTV-14", "CCTV音乐": "CCTV-15", "苏州4K频道": "苏州4K",
 }
 
 SHORT_HENAN = {"新闻综合", "梨园", "中华特产", "四海钓鱼", "环球旅游", "都市", "公共",
                "民生", "新闻", "都市报道", "党建新闻"}
+
+GROUP_ORDER = ["央视频道", "4K/8K超高清", "教育频道", "卫视频道", "港澳台频道",
+               "电影频道", "纪录频道", "体育频道", "少儿频道", "国际频道", "音乐频道",
+               "游戏频道", "春晚频道"] + [p + "频道" for p in PROV] + ["其他频道"]
+KNOWN_GROUPS = set(GROUP_ORDER)
+
+# 频道名后缀清洗：把「CCTV 1 50 FPS」「湖南卫视HEVC」这类画质/编码标记去掉，
+# 让同一频道的多条线路归到同一个频道名下（4K/8K/UHD 保留，用于单独分组）。
+QUAL_RE = re.compile(r"(?i)(?:\s*(?:\d{2}\s*fps|hevc|h\.?265|avc|h\.?264|hdr|高清|超清|标清|蓝光|原画|流畅|hd|sd))+$")
+TAG_RE = re.compile(r'(?i)\s*(?:\((?:2160|1080|720|576|540|480|360|240)p\)|\[(?:not 24/7|geo-blocked|offline)\]|\(\d{3,4}p\))')
+CCTV_RE = re.compile(r"(?i)^CCTV[- ]?(\d{1,2})(\+)?(.*)$")
+
+# iptv-org 的中国频道用英文命名，这里把常见写法折回中文频道名
+EN_PROV = {"beijing": "北京", "shanghai": "上海", "tianjin": "天津", "chongqing": "重庆",
+           "hebei": "河北", "shanxi": "山西", "liaoning": "辽宁", "jilin": "吉林",
+           "heilongjiang": "黑龙江", "jiangsu": "江苏", "zhejiang": "浙江", "anhui": "安徽",
+           "fujian": "福建", "jiangxi": "江西", "shandong": "山东", "henan": "河南",
+           "hubei": "湖北", "hunan": "湖南", "guangdong": "广东", "guangxi": "广西",
+           "hainan": "海南", "sichuan": "四川", "guizhou": "贵州", "yunnan": "云南",
+           "tibet": "西藏", "shaanxi": "陕西", "gansu": "甘肃", "qinghai": "青海",
+           "ningxia": "宁夏", "xinjiang": "新疆", "nei monggol": "内蒙古", "inner mongolia": "内蒙古"}
+EN_FIX = {"brtv kaku childrens channel": "卡酷少儿", "chc action": "CHC动作电影",
+          "chc home theater": "CHC家庭影院", "chc family": "CHC家庭影院",
+          "chc movies": "CHC高清电影", "bingtuan satellite tv": "兵团卫视",
+          "cctv+ 1": "CCTV+ 1", "cctv+ 2": "CCTV+ 2"}
+
+
+PYMAP = {}  # 拼音 -> 中文台名，main() 里按 city_prov.json / local_map.json 生成
+ASCII_RE = re.compile(r"^[A-Za-z0-9 ._'’&+\-/]+$")
+EN_WORDS = {"comprehensive": "综合", "general": "综合", "news": "新闻", "economy": "经济",
+            "economic": "经济", "finance": "财经", "life": "生活", "travel": "旅游",
+            "tourism": "旅游", "culture": "文化", "sports": "体育", "sport": "体育",
+            "movie": "电影", "movies": "电影", "film": "电影", "cinema": "电影",
+            "drama": "影视", "children": "少儿", "childrens": "少儿", "kids": "少儿",
+            "education": "教育", "educational": "教育", "international": "国际",
+            "public": "公共", "city": "城市", "county": "县", "opera": "戏曲",
+            "music": "音乐", "agriculture": "农业", "science": "科技", "technology": "科技",
+            "chinese": "汉语", "cinese": "汉语", "tibetan": "藏语", "mongolian": "蒙古语",
+            "star": "星光", "straits": "海峡", "sanxia": "三峡", "metro": "都市",
+            "comedy": "喜剧", "security": "法制", "society": "社会", "legal": "法制"}
+EN_DROP = {"channel", "chanel", "channal", "chanal", "tv", "television", "satellite",
+           "station", "hd", "fhd", "sd", "digital", "network", "china"}
+
+
+def en_to_cn(nm):
+    """把 Yichang Sanxia General Channel 这类拼音/英文台名折回中文台名。"""
+    if not PYMAP:
+        return None
+    s = re.sub(r"[^a-z0-9]+", " ", nm.lower().replace("'", "").replace("’", ""))
+    place, desc = [], []
+    for t in s.split():
+        if t in EN_DROP:
+            continue
+        w = EN_WORDS.get(t)
+        desc.append(w) if w else place.append(t)
+    if not place:
+        return None
+    joined = "".join(place)
+    if joined in PYMAP:
+        base, tail = PYMAP[joined], "".join(desc)
+        return base if (not tail or base.endswith(tail)) else base + tail
+    if place[0] in PYMAP:
+        base = PYMAP[place[0]]
+        tail = "".join(EN_WORDS.get(t, "") for t in place[1:]) + "".join(desc)
+        return base if (not tail or base.endswith(tail)) else base + tail
+    return None
+
+
+def norm_name(nm):
+    nm = re.sub(r"(?i)^(NewTV|iHOT|MiguTV|咪咕|CIBN|华数|百视通)\s*", "", nm or "")
+    nm = TAG_RE.sub("", nm)
+    nm = re.sub(r"\s+", " ", nm).strip()
+    low = re.sub(r"(?i)\s*(?:hd|sd)$", "", nm).strip().lower()
+    if low in EN_FIX:
+        return EN_FIX[low]
+    m = re.match(r"(?i)^(.+?)\s+(satellite tv|tv|channel)$", low)
+    if m and m.group(1) in EN_PROV:
+        return EN_PROV[m.group(1)] + "卫视"
+    if ASCII_RE.match(nm):
+        cn = en_to_cn(nm)
+        if cn:
+            return cn
+    return nm
+
+
+def canon_cctv(nm):
+    m = CCTV_RE.match(nm)
+    if not m:
+        return nm
+    num, plus, rest = m.group(1), m.group(2) or "", m.group(3) or ""
+    if re.search(r"(?i)4k|8k|超高清|uhd", nm):  # 4K/8K 频道单独成组，只规范编号
+        return re.sub(r"(?i)CCTV-?0?(\d)\s*K", r"CCTV-\1K", nm)
+    return "CCTV-" + num.zfill(2) + plus
 
 
 def http_get(url, referer=None, timeout=30):
@@ -68,11 +179,13 @@ def http_get(url, referer=None, timeout=30):
             return urllib.request.urlopen(req, timeout=timeout, context=ctx).read().decode("utf-8", "ignore")
         except Exception as e:
             last = e
+            print(f"[fetch] retry{i} {url[:60]} {str(e)[:50]}")
             time.sleep(3 + i * 6)          # 3 / 9 / 15 秒
     raise last
 
 
 def parse_m3u(tag, text, out):
+    text = text.lstrip("\ufeff")
     cur, name = "", ""
     for ln in text.splitlines():
         ln = ln.strip()
@@ -90,9 +203,16 @@ def parse_m3u(tag, text, out):
             if m:
                 cur = m.group(1)
             tail = re.match(r"#EXTINF[^,]*,(.*)$", ln)
-            if tail:
-                name = tail.group(1).strip()
+            name = tail.group(1).strip() if tail else ""
+            if '",' in name:  # 少数源把属性写进了名字，取最后一个属性后的真名
+                name = name.rsplit('",', 1)[1].strip()
+            if not name:
+                tn = re.search(r'tvg-name="([^"]*)"', ln)
+                if tn:
+                    name = tn.group(1).strip()
         elif ln.startswith("http"):
+            if "://[" in ln:  # 纯 IPv6 线路：这台电视和 Actions 都走 IPv4，直接跳过
+                continue
             out.append({"src": tag, "group": cur, "name": name, "url": ln})
 
 
@@ -216,24 +336,50 @@ def main():
             print("抓取失败，终止")
             sys.exit(1)
 
-    print(f"[fetch] 共 {len(channels)} 条，开始探测")
-    with concurrent.futures.ThreadPoolExecutor(max_workers=48) as ex:
-        res = list(ex.map(probe, channels))
-    ok = [x for x in res if x["_st"] == "ok"]
-    print(f"[probe] 可用 {len(ok)}/{len(res)}")
+    # 同一 URL 只探测一次（多个源大量重复），并给总量兜底
+    seen_url, uniq = set(), []
+    for ch in channels:
+        u = ch["url"]
+        if not u.startswith("http") or u in seen_url:
+            continue
+        seen_url.add(u)
+        uniq.append(ch)
+    channels = uniq[:40000]
+    print(f"[dedupe] 去重后 {len(channels)} 条待探测")
+
+    if os.environ.get("MYTV_DRY"):
+        print("[probe] DRY 模式：跳过探测，全部视为可用")
+        for x in channels:
+            x["_st"], x["_info"] = "ok", 0.0
+        ok = channels
+    else:
+        print(f"[fetch] 共 {len(channels)} 条，开始探测")
+        with concurrent.futures.ThreadPoolExecutor(max_workers=64) as ex:
+            res = list(ex.map(probe, channels))
+        ok = [x for x in res if x["_st"] == "ok"]
+        print(f"[probe] 可用 {len(ok)}/{len(res)}")
     if not ok:
         sys.exit(1)
 
     # 规则表
     M = json.load(open(os.path.join(BASE, "city_prov.json"), encoding="utf-8"))
     LM = json.load(open(os.path.join(BASE, "local_map.json"), encoding="utf-8"))
+    global PYMAP
+    if lazy_pinyin:
+        for cn in list(M.keys()) + PROV:
+            PYMAP.setdefault("".join(lazy_pinyin(cn)).lower(), cn)
+        for cn in LM.keys():
+            PYMAP.setdefault("".join(lazy_pinyin(cn)).lower(), cn)
+        print(f"[i18n] 拼音表 {len(PYMAP)} 条")
+    else:
+        print("[i18n] 未安装 pypinyin，跳过拼音台名还原")
     LM["新闻综合"] = "河南频道"
     LM["普陀新闻综合"] = "浙江频道"
     LM["清河新闻综合"] = "河北频道"
     M["山歌"] = "广西频道"
     M["数码时代"] = "浙江频道"
 
-    names = {x["name"] for x in ok}
+    names = {norm_name(x["name"]) for x in ok}
     used = {}
     for k in sorted(M, key=len, reverse=True):
         if len(k) < 2:
@@ -241,8 +387,13 @@ def main():
         if any(n.startswith(k) for n in names) or (len(k) >= 3 and any(k in n for n in names)):
             used[k] = M[k]
     used.update(LM)
-    used.update({"呼市": "内蒙古频道", "乌市": "新疆频道", "兵团": "新疆频道"})
+    used.update({"呼市": "内蒙古频道", "乌市": "新疆频道", "兵团": "新疆频道",
+                    "第一财经": "上海频道", "七彩戏剧": "上海频道", "法治天地": "上海频道",
+                    "金色学堂": "上海频道", "乐游": "上海频道", "哈哈炫动": "上海频道",
+                    "炫舞未来": "上海频道", "潮妈辣婆": "上海频道", "游戏风云": "上海频道",
+                    "茶友频道": "上海频道", "怡伴健康": "上海频道", "武搏世界": "体育频道"})
     K = sorted(used, key=len, reverse=True)
+    K2 = sorted([k for k in M if len(k) >= 2], key=len, reverse=True)
 
     def clean(g):
         return re.sub(r"^[^0-9A-Za-z\u4e00-\u9fa5]+", "", g or "").strip()
@@ -288,7 +439,7 @@ def main():
             return "少儿频道", n
         if "香港卫视" in n or "人间卫视" in n:
             return "港澳台频道", n
-        if re.search(r"TVB|翡翠|明珠台|凤凰|星空|香港|澳门|台湾|中天|东森|三立|台视|华视|中视|开电视|NOW|天映|Viutv|J2|无线|纬来|靖天", n, re.I):
+        if re.search(r"TVB|翡翠|明珠台|凤凰|星空|香港|澳门|台湾|中天|东森|三立|台视|华视|中视|民视|公视|八大|龙华|龙祥|靖洋|华艺|开电视|NOW|天映|Viutv|J2|无线|纬来|靖天|TVBS", n, re.I):
             return "港澳台频道", n
         if n == "五华台":
             return "广东频道", n
@@ -310,11 +461,46 @@ def main():
             return "央视频道", n
         if n in SHORT_HENAN:
             return ("上海频道" if "上海" in g else "河南频道"), n
+        if n.startswith("内蒙"):
+            return "内蒙古频道", n
+        IHOT = {"院线": "电影频道", "谍战": "电影频道", "经典": "电影频道", "怀旧": "电影频道",
+                "科幻": "电影频道", "喜剧": "电影频道", "悬疑": "电影频道", "都市": "电影频道",
+                "青春": "电影频道", "浪漫": "电影频道", "奇谈": "电影频道", "玩具": "少儿频道",
+                "幼教": "教育频道", "科学": "纪录频道", "历史": "纪录频道", "旅行": "纪录频道",
+                "体育": "体育频道", "赛车": "体育频道"}
+        core = n[1:] if n.startswith("爱") and n[1:] in IHOT else n
+        if core in IHOT:  # iHOT 爱系列轮播台
+            return IHOT[core], n
+        if "春晚" in n:
+            return "春晚频道", n
+        if re.search(r"纪录|纪实|求索|探索|国家地理|地理|动物世界|动物星球|人与自然|航拍|发现", n, re.I):
+            return "纪录频道", n
+        if re.search(r"体育|赛事|足球|篮球|网球|台球|电竞|健身|垂钓|武术|乒乓|羽毛球|赛车|棋", n, re.I):
+            return "体育频道", n
+        if re.search(r"美国之音|VOA|CNN|BBC|HBO|Discovery|Fox|NHK|KBS|新加坡|朝鲜中央|半岛|泰国|俄罗斯|BRICS|澳州|欧洲", n, re.I):
+            return "国际频道", n        # 影视点播/剧集库里的一堆片名，统一进电影频道
+        if g.replace("频道", "") in ("电影", "影视", "电视剧", "剧场", "影院", "剧集", "热播", "追剧"):
+            return "电影频道", n
+        if g.replace("频道", "") in ("音乐", "歌曲", "广播"):
+            return "音乐频道", n
+        if re.search(r"音乐|歌曲|金曲|DJ|广播|之声", n, re.I):
+            return "音乐频道", n
+        if re.search(r"电影|影院|影视|剧场|剧集|连续剧|电视剧", n):
+            return "电影频道", n
+        if re.match(r"^QTV[- ]?\d", n, re.I):  # 青岛电视台 QTV-1/2/5
+            return "山东频道", n
+        if len(n) >= 2 and ASCII_RE.match(n):  # 拼音/英文都还原不了的外台
+            return "国际频道", n
         if n == "数码时代":
             return "浙江频道", n
         if n == "山歌":
             return "广西频道", n
         hit = used.get(n)
+        if not hit:
+            for k in K2:  # 全量市县表兜底（赤峰综合新闻 / 梁山 之类）
+                if n.startswith(k):
+                    hit = M[k]
+                    break
         if not hit:
             for p in PROV:
                 if n.startswith(p):
@@ -364,8 +550,17 @@ def main():
         if AD_NAME.search(x["name"] or "") or AD_URL.search(x["url"]):
             print(f"[skip-ad] {x['name']} {x['url'][:60]}")
             continue
-        g, nm = decide(x["group"], x["name"])
-        nm = pad(nm)
+        nm0 = norm_name(x["name"])
+        g, nm = decide(x["group"], nm0)
+        nm = canon_cctv(pad(nm))
+        nm = QUAL_RE.sub("", re.sub(r"\s+", " ", nm)).strip()
+        nm = ALIAS.get(nm, nm)
+        if g == "港澳台频道" and len(nm) >= 4 and nm.endswith("台"):
+            nm = nm[:-1]  # 「东森电影台 / 东森电影」这类同台异名合并
+        if not nm:
+            continue
+        if g not in KNOWN_GROUPS:  # 新源里的英文/杂分组统一收到「其他频道」
+            g = "其他频道"
         x["_g"], x["_n"] = g, nm
         grouped[(g, nm)].append(x)
 
@@ -398,3 +593,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
