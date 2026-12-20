@@ -5,6 +5,10 @@
 """
 import json, os, re, ssl, sys, time, collections, urllib.request
 import concurrent.futures
+try:
+    from pypinyin import lazy_pinyin
+except Exception:
+    lazy_pinyin = None
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR = os.path.join(BASE, "output")
@@ -96,8 +100,50 @@ EN_FIX = {"brtv kaku childrens channel": "卡酷少儿", "chc action": "CHC动�
           "cctv+ 1": "CCTV+ 1", "cctv+ 2": "CCTV+ 2"}
 
 
+PYMAP = {}  # 拼音 -> 中文台名，main() 里按 city_prov.json / local_map.json 生成
+ASCII_RE = re.compile(r"^[A-Za-z0-9 ._'’&+\-/]+$")
+EN_WORDS = {"comprehensive": "综合", "general": "综合", "news": "新闻", "economy": "经济",
+            "economic": "经济", "finance": "财经", "life": "生活", "travel": "旅游",
+            "tourism": "旅游", "culture": "文化", "sports": "体育", "sport": "体育",
+            "movie": "电影", "movies": "电影", "film": "电影", "cinema": "电影",
+            "drama": "影视", "children": "少儿", "childrens": "少儿", "kids": "少儿",
+            "education": "教育", "educational": "教育", "international": "国际",
+            "public": "公共", "city": "城市", "county": "县", "opera": "戏曲",
+            "music": "音乐", "agriculture": "农业", "science": "科技", "technology": "科技",
+            "chinese": "汉语", "cinese": "汉语", "tibetan": "藏语", "mongolian": "蒙古语",
+            "star": "星光", "straits": "海峡", "sanxia": "三峡", "metro": "都市",
+            "comedy": "喜剧", "security": "法制", "society": "社会", "legal": "法制"}
+EN_DROP = {"channel", "chanel", "channal", "chanal", "tv", "television", "satellite",
+           "station", "hd", "fhd", "sd", "digital", "network", "china"}
+
+
+def en_to_cn(nm):
+    """把 Yichang Sanxia General Channel 这类拼音/英文台名折回中文台名。"""
+    if not PYMAP:
+        return None
+    s = re.sub(r"[^a-z0-9]+", " ", nm.lower().replace("'", "").replace("’", ""))
+    place, desc = [], []
+    for t in s.split():
+        if t in EN_DROP:
+            continue
+        w = EN_WORDS.get(t)
+        desc.append(w) if w else place.append(t)
+    if not place:
+        return None
+    joined = "".join(place)
+    if joined in PYMAP:
+        base, tail = PYMAP[joined], "".join(desc)
+        return base if (not tail or base.endswith(tail)) else base + tail
+    if place[0] in PYMAP:
+        base = PYMAP[place[0]]
+        tail = "".join(EN_WORDS.get(t, "") for t in place[1:]) + "".join(desc)
+        return base if (not tail or base.endswith(tail)) else base + tail
+    return None
+
+
 def norm_name(nm):
-    nm = TAG_RE.sub("", nm or "")
+    nm = re.sub(r"(?i)^(NewTV|iHOT|MiguTV|咪咕|CIBN|华数|百视通)\s*", "", nm or "")
+    nm = TAG_RE.sub("", nm)
     nm = re.sub(r"\s+", " ", nm).strip()
     low = re.sub(r"(?i)\s*(?:hd|sd)$", "", nm).strip().lower()
     if low in EN_FIX:
@@ -105,6 +151,10 @@ def norm_name(nm):
     m = re.match(r"(?i)^(.+?)\s+(satellite tv|tv|channel)$", low)
     if m and m.group(1) in EN_PROV:
         return EN_PROV[m.group(1)] + "卫视"
+    if ASCII_RE.match(nm):
+        cn = en_to_cn(nm)
+        if cn:
+            return cn
     return nm
 
 
@@ -306,13 +356,22 @@ def main():
     # 规则表
     M = json.load(open(os.path.join(BASE, "city_prov.json"), encoding="utf-8"))
     LM = json.load(open(os.path.join(BASE, "local_map.json"), encoding="utf-8"))
+    global PYMAP
+    if lazy_pinyin:
+        for cn in list(M.keys()) + PROV:
+            PYMAP.setdefault("".join(lazy_pinyin(cn)).lower(), cn)
+        for cn in LM.keys():
+            PYMAP.setdefault("".join(lazy_pinyin(cn)).lower(), cn)
+        print(f"[i18n] 拼音表 {len(PYMAP)} 条")
+    else:
+        print("[i18n] 未安装 pypinyin，跳过拼音台名还原")
     LM["新闻综合"] = "河南频道"
     LM["普陀新闻综合"] = "浙江频道"
     LM["清河新闻综合"] = "河北频道"
     M["山歌"] = "广西频道"
     M["数码时代"] = "浙江频道"
 
-    names = {x["name"] for x in ok}
+    names = {norm_name(x["name"]) for x in ok}
     used = {}
     for k in sorted(M, key=len, reverse=True):
         if len(k) < 2:
@@ -320,8 +379,13 @@ def main():
         if any(n.startswith(k) for n in names) or (len(k) >= 3 and any(k in n for n in names)):
             used[k] = M[k]
     used.update(LM)
-    used.update({"呼市": "内蒙古频道", "乌市": "新疆频道", "兵团": "新疆频道"})
+    used.update({"呼市": "内蒙古频道", "乌市": "新疆频道", "兵团": "新疆频道",
+                    "第一财经": "上海频道", "七彩戏剧": "上海频道", "法治天地": "上海频道",
+                    "金色学堂": "上海频道", "乐游": "上海频道", "哈哈炫动": "上海频道",
+                    "炫舞未来": "上海频道", "潮妈辣婆": "上海频道", "游戏风云": "上海频道",
+                    "茶友频道": "上海频道", "怡伴健康": "上海频道", "武搏世界": "体育频道"})
     K = sorted(used, key=len, reverse=True)
+    K2 = sorted([k for k in M if len(k) >= 2], key=len, reverse=True)
 
     def clean(g):
         return re.sub(r"^[^0-9A-Za-z\u4e00-\u9fa5]+", "", g or "").strip()
@@ -367,7 +431,7 @@ def main():
             return "少儿频道", n
         if "香港卫视" in n or "人间卫视" in n:
             return "港澳台频道", n
-        if re.search(r"TVB|翡翠|明珠台|凤凰|星空|香港|澳门|台湾|中天|东森|三立|台视|华视|中视|开电视|NOW|天映|Viutv|J2|无线|纬来|靖天", n, re.I):
+        if re.search(r"TVB|翡翠|明珠台|凤凰|星空|香港|澳门|台湾|中天|东森|三立|台视|华视|中视|民视|公视|八大|龙华|龙祥|靖洋|华艺|开电视|NOW|天映|Viutv|J2|无线|纬来|靖天|TVBS", n, re.I):
             return "港澳台频道", n
         if n == "五华台":
             return "广东频道", n
@@ -389,11 +453,44 @@ def main():
             return "央视频道", n
         if n in SHORT_HENAN:
             return ("上海频道" if "上海" in g else "河南频道"), n
+        if n.startswith("内蒙"):
+            return "内蒙古频道", n
+        IHOT = {"院线": "电影频道", "谍战": "电影频道", "经典": "电影频道", "怀旧": "电影频道",
+                "科幻": "电影频道", "喜剧": "电影频道", "悬疑": "电影频道", "都市": "电影频道",
+                "青春": "电影频道", "浪漫": "电影频道", "奇谈": "电影频道", "玩具": "少儿频道",
+                "幼教": "教育频道", "科学": "纪录频道", "历史": "纪录频道", "旅行": "纪录频道",
+                "体育": "体育频道", "赛车": "体育频道"}
+        core = n[1:] if n.startswith("爱") and n[1:] in IHOT else n
+        if core in IHOT:  # iHOT 爱系列轮播台
+            return IHOT[core], n
+        if "春晚" in n:
+            return "春晚频道", n
+        if re.search(r"纪录|纪实|求索|探索|国家地理|地理|动物世界|动物星球|人与自然|航拍|发现", n, re.I):
+            return "纪录频道", n
+        if re.search(r"体育|赛事|足球|篮球|网球|台球|电竞|健身|垂钓|武术|乒乓|羽毛球|赛车|棋", n, re.I):
+            return "体育频道", n
+        if re.search(r"美国之音|VOA|CNN|BBC|HBO|Discovery|Fox|NHK|KBS|新加坡|朝鲜|半岛|泰国|俄罗斯|BRICS|澳州|欧洲", n, re.I):
+            return "国际频道", n        # 影视点播/剧集库里的一堆片名，统一进电影频道
+        if g.replace("频道", "") in ("电影", "影视", "电视剧", "剧场", "影院", "剧集", "热播", "追剧"):
+            return "电影频道", n
+        if g.replace("频道", "") in ("音乐", "歌曲", "广播"):
+            return "音乐频道", n
+        if re.search(r"音乐|歌曲|金曲|DJ|广播|之声", n, re.I):
+            return "音乐频道", n
+        if re.search(r"电影|影院|影视|剧场|剧集|连续剧|电视剧", n):
+            return "电影频道", n
+        if len(n) >= 2 and ASCII_RE.match(n):  # 拼音/英文都还原不了的外台
+            return "国际频道", n
         if n == "数码时代":
             return "浙江频道", n
         if n == "山歌":
             return "广西频道", n
         hit = used.get(n)
+        if not hit:
+            for k in K2:  # 全量市县表兜底（赤峰综合新闻 / 梁山 之类）
+                if n.startswith(k):
+                    hit = M[k]
+                    break
         if not hit:
             for p in PROV:
                 if n.startswith(p):
