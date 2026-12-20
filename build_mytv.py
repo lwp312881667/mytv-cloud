@@ -61,8 +61,15 @@ def http_get(url, referer=None, timeout=30):
     h = {"User-Agent": UA}
     if referer:
         h["Referer"] = referer
-    req = urllib.request.Request(url, headers=h)
-    return urllib.request.urlopen(req, timeout=timeout, context=ctx).read().decode("utf-8", "ignore")
+    last = None
+    for i in range(4):                     # raw.githubusercontent 常回 429，退避重试
+        try:
+            req = urllib.request.Request(url, headers=h)
+            return urllib.request.urlopen(req, timeout=timeout, context=ctx).read().decode("utf-8", "ignore")
+        except Exception as e:
+            last = e
+            time.sleep(3 + i * 6)          # 3 / 9 / 15 秒
+    raise last
 
 
 def parse_m3u(tag, text, out):
