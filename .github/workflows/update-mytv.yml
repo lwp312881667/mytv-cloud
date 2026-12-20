@@ -28,6 +28,9 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Install deps
+        run: pip install --quiet pypinyin
+
       - name: Build m3u
         run: python build_mytv.py
 
