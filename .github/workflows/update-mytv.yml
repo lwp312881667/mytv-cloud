@@ -58,3 +58,8 @@ jobs:
           done
           echo "push 连续失败，放弃"
           exit 1
+      - name: Purge jsDelivr cache
+        if: success()
+        continue-on-error: true
+        run: |
+          curl -sS "https://purge.jsdelivr.net/gh/lwp312881667/mytv-cloud@main/output/mytv.m3u" || true
