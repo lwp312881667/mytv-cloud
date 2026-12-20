@@ -38,3 +38,17 @@ https://raw.githubusercontent.com/lwp312881667/mytv-cloud/main/output/mytv.m3u
 ## 失败处理
 
 构建脚本失败时不会提交（保留上一版订阅可用）；`git push` 遇到远端更新会自动 `git pull --rebase` 并重试 5 次，同一时间只跑一个构建任务，避免两个任务互相覆盖。
+## 聚合的直播源（2026-12-20 扩容）
+
+| 源 | 地址 | 特点 |
+| --- | --- | --- |
+| fanmingming/live | `https://live.fanmingming.cn/tv/m3u/itv.m3u`（失败自动回落 GitHub raw） | 4K/8K 覆盖最全 |
+| Guovin/iptv-api（通用） | `output/result.m3u`（raw + jsDelivr） | 自动测速验效 |
+| Guovin/iptv-api（4K 优化） | `output/ipv6/result.m3u` | 保留其中 IPv4 线路，纯 IPv6 已过滤 |
+| CCSH/IPTV | `https://raw.githubusercontent.com/CCSH/IPTV/main/live.m3u` | 每日采集整合，频道量最大 |
+| iptv-org/iptv（中国区） | `https://iptv-org.github.io/iptv/countries/cn.m3u` | 英文台名自动折回中文；全球总集因体量与境外台过多未并入 |
+| vbskycn、peterhchina、hacks.tools、iptv_alive、mzky/checklist | 见 `build_mytv.py` 的 `CANDS` | 原有源 |
+
+`Ftindy/IPTV-URL` 仓库及 `IPTV.m3u`、`4K.m3u` 等路径实测均返回 404，已确认不可用，未并入。
+
+去重策略：同一 URL 只探测一次；文件名中的 `50 FPS`、`HEVC`、`HD`、`(1080p)`、`[Not 24/7]` 等画质/状态标记统一剥离后归到同一频道，`CCTV 1 综合` 与 `CCTV-01` 会合并为 `CCTV-01`。
