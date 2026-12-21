@@ -91,21 +91,23 @@ def ok_loose(u):
 
 
 def collect(n, cache):
+    """收集该频道【全部】可用地址（多 CDN 备份），全部失效才返回空。"""
     good = []
-    for u in cache.get(n, []):
-        if ok(u):
-            good.append(u)
-            break
-    if good:
-        return good
-    if n in SPEC and ok_loose(SPEC[n]):
-        return [SPEC[n]]
     for pre in PRE:
         for host in HOSTS:
             u = url_of(pre, host, n)
+            if u in good:
+                continue
+            if ok_loose(u):
+                good.append(u)
+    if not good and n in SPEC and ok_loose(SPEC[n]):
+        good.append(SPEC[n])
+    if not good:
+        saved = cache.get(n, [])
+        for u in saved:
             if ok(u):
                 good.append(u)
-                return good
+                break
     return good
 
 
@@ -119,10 +121,20 @@ def main():
     only = sys.argv[1].split(",") if len(sys.argv) > 1 else None
 
     result, lines, total = {}, ["#EXTM3U"], 0
-    for n, name, grp in CH:
-        if only and n not in only:
-            continue
-        urls = collect(n, cache)
+    todo = [(n, name, grp) for n, name, grp in CH if not only or n in only]
+    import concurrent.futures as cf
+    with cf.ThreadPoolExecutor(max_workers=5) as ex:
+        futs = {ex.submit(collect, n, cache): (n, name, grp) for n, name, grp in todo}
+        done = {}
+        for f in cf.as_completed(futs):
+            n, name, grp = futs[f]
+            try:
+                done[n] = f.result()
+            except Exception:
+                done[n] = []
+            print("[cctv%s] %s 条" % (n, len(done[n])), flush=True)
+    for n, name, grp in todo:
+        urls = done.get(n, [])
         result[n] = urls
         if urls:
             total += len(urls)
