@@ -357,6 +357,18 @@ def main():
     channels = uniq[:40000]
     print(f"[dedupe] 去重后 {len(channels)} 条待探测")
 
+    # 自采源信任名单：这些线路已由采集器在本机验证过，境外 runner 探活会误杀（腾讯云鉴权按 IP/区域）
+    TRUST = set()
+    for tf in ("official_jstv.m3u",):
+        try:
+            for ln in open(os.path.join(BASE, tf), encoding="utf-8"):
+                ln = ln.strip()
+                if ln.startswith("http"):
+                    TRUST.add(ln)
+        except Exception:
+            pass
+    print(f"[trust] 免探活线路 {len(TRUST)} 条")
+
     if os.environ.get("MYTV_DRY"):
         print("[probe] DRY 模式：跳过探测，全部视为可用")
         for x in channels:
@@ -364,10 +376,14 @@ def main():
         ok = channels
     else:
         print(f"[fetch] 共 {len(channels)} 条，开始探测")
+        trusted = [x for x in channels if x["url"] in TRUST]
+        rest = [x for x in channels if x["url"] not in TRUST]
         with concurrent.futures.ThreadPoolExecutor(max_workers=64) as ex:
-            res = list(ex.map(probe, channels))
-        ok = [x for x in res if x["_st"] == "ok"]
-        print(f"[probe] 可用 {len(ok)}/{len(res)}")
+            res = list(ex.map(probe, rest))
+        for x in trusted:
+            x["_st"], x["_info"] = "ok", 0.0
+        ok = [x for x in trusted + res if x["_st"] == "ok"]
+        print(f"[probe] 可用 {len(ok)}/{len(trusted) + len(res)}（含信任 {len(trusted)}）")
     if not ok:
         sys.exit(1)
 
