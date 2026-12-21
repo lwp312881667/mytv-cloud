@@ -22,6 +22,8 @@ UA = "Mozilla/5.0 (Linux; Android 9) AppleWebKit/537.36 Chrome/120 Mobile Safari
 CANDS = [
     # 自建直采：央视官方 CDN 直连（由 official_cctv.py 采集）
     ("official", ["LOCAL:official_cctv.m3u"]),
+    # 自建直采：江苏台官方直播（荔枝 CDN 长效签名）
+    ("jstv", ["LOCAL:official_jstv.m3u"]),
     ("Guovin", ["https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u",
                 "https://cdn.jsdelivr.net/gh/Guovin/iptv-api@gd/output/result.m3u"]),
     # Guovin 的 IPv6/4K 优化版（其中 IPv4 线路仍然保留，纯 IPv6 会被过滤）
