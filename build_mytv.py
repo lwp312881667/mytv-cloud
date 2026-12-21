@@ -41,6 +41,12 @@ CANDS = [
     ("alive", ["https://raw.githubusercontent.com/zwc456baby/iptv_alive/master/live.txt",
                "https://cdn.jsdelivr.net/gh/zwc456baby/iptv_alive@master/live.txt"]),
     ("itvlist", ["https://cdn.jsdelivr.net/gh/mzky/checklist@master/itvlist.m3u"]),
+    # akiralereal/iptv：精选 20 台（港台/国际/文旅），仓库无公开聚合产物，只取内置清单
+    ("akira", ["https://raw.githubusercontent.com/akiralereal/iptv/main/IPTV.m3u",
+               "https://cdn.jsdelivr.net/gh/akiralereal/iptv@main/IPTV.m3u"]),
+    # akiralereal/iptv：from-the-web 采集表（影视/港台/国际/东南亚等 80 条）
+    ("akiraweb", ["https://raw.githubusercontent.com/akiralereal/iptv/main/from-the-web/from-the-web.m3u",
+                  "https://cdn.jsdelivr.net/gh/akiralereal/iptv@main/from-the-web/from-the-web.m3u"]),
     ("hd", ["LOCAL:hd_local.m3u"]),
     ("kds", ["LOCAL:kds_raw.json"]),
 ]
@@ -412,6 +418,24 @@ def main():
         if not g:
             return g
         base = g.replace("频道", "").replace("台", "").strip()
+        # 外部源（akira 等）用的地区/题材分组名，折回本项目的标准分组
+        EXT_G = {
+            "香港": "港澳台频道", "澳门": "港澳台频道", "台湾": "港澳台频道",
+            "港澳": "港澳台频道", "港台": "港澳台频道", "港澳台": "港澳台频道",
+            "国际": "国际频道", "海外": "国际频道", "亚洲": "国际频道",
+            "新加坡": "国际频道", "马来西亚": "国际频道", "日本": "国际频道",
+            "韩国": "国际频道", "泰国": "国际频道", "越南": "国际频道",
+            "印度": "国际频道", "印尼": "国际频道", "菲律宾": "国际频道",
+            "欧洲": "国际频道", "美国": "国际频道", "英国": "国际频道",
+            "法国": "国际频道", "德国": "国际频道", "俄罗斯": "国际频道",
+            "文旅": "纪录频道", "旅游": "纪录频道", "风景": "纪录频道", "风光": "纪录频道",
+            "影视": "电影频道", "电影": "电影频道",
+            "体育": "体育频道", "卫视": "卫视频道", "少儿": "少儿频道", "音乐": "音乐频道",
+            "宠物": "其他频道", "娱乐综艺": "其他频道", "综艺": "其他频道",
+            "生活": "其他频道", "轮播": "其他频道", "其他": "其他频道",
+        }
+        if base in EXT_G:
+            return EXT_G[base]
         if base in SHORT_PROV:
             return SHORT_PROV[base] + "频道"
         if base in ("地方", "其他地方", "其他", "其他地区"):
