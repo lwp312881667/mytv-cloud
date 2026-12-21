@@ -96,7 +96,7 @@ KNOWN_GROUPS = set(GROUP_ORDER)
 
 # 频道名后缀清洗：把「CCTV 1 50 FPS」「湖南卫视HEVC」这类画质/编码标记去掉，
 # 让同一频道的多条线路归到同一个频道名下（4K/8K/UHD 保留，用于单独分组）。
-QUAL_RE = re.compile(r"(?i)(?:\s*(?:\d{2}\s*fps|hevc|h\.?265|avc|h\.?264|hdr|高清|超清|标清|蓝光|原画|流畅|hd|sd))+$")
+QUAL_RE = re.compile(r"(?i)(?:\s*(?:\d{2}\s*fps|hevc|h\.?265|avc|h\.?264|hdr|超高清|高清|超清|标清|蓝光|原画|流畅|hd|sd))+$")
 TAG_RE = re.compile(r'(?i)\s*(?:\((?:2160|1080|720|576|540|480|360|240)p\)|\[(?:not 24/7|geo-blocked|offline)\]|\(\d{3,4}p\))')
 CCTV_RE = re.compile(r"(?i)^CCTV[- ]?(\d{1,2})(\+)?(.*)$")
 
