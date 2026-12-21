@@ -1,0 +1,19 @@
+#EXTM3U
+#EXTINF:-1 tvg-name="江苏卫视" group-title="卫视频道",江苏卫视
+https://litchi-play-encrypted-site.jstv.com/applive/jswspro.m3u8?txSecret=8fbac1fc933e67bf27e2df7782372514&txTime=6b50df48
+#EXTINF:-1 tvg-name="江苏城市" group-title="江苏频道",江苏城市
+https://litchi-play-encrypted-site.jstv.com/applive/jscspro.m3u8?txSecret=64993ece0fc243a2b24c73db67fef996&txTime=6b50df48
+#EXTINF:-1 tvg-name="江苏公共新闻" group-title="江苏频道",江苏公共新闻
+https://litchi-play-encrypted-site.jstv.com/applive/jsxwpro.m3u8?txSecret=b39a46fd20af6ccbfbdbb403faf70f4f&txTime=6b50df48
+#EXTINF:-1 tvg-name="江苏综艺" group-title="江苏频道",江苏综艺
+https://litchi-play-encrypted-site.jstv.com/applive/jszypro.m3u8?txSecret=7c1cde0241f9310ce22823d5718c1978&txTime=6b50df48
+#EXTINF:-1 tvg-name="江苏影视" group-title="江苏频道",江苏影视
+https://litchi-play-encrypted-site.jstv.com/applive/jsyspro.m3u8?txSecret=50e8ec3c1f6305fcd429ff33094edb33&txTime=6b50df48
+#EXTINF:-1 tvg-name="江苏体育休闲" group-title="江苏频道",江苏体育休闲
+https://litchi-play-encrypted-site.jstv.com/applive/jsxxpro.m3u8?txSecret=47b45a69c1dcd36253ddea8c002e10e3&txTime=6b50df49
+#EXTINF:-1 tvg-name="江苏教育" group-title="江苏频道",江苏教育
+https://litchi-play-encrypted-site.jstv.com/applive/jsjypro.m3u8?txSecret=3ca21dcd5da23537c99438f39be64e38&txTime=6b50df49
+#EXTINF:-1 tvg-name="江苏国际" group-title="江苏频道",江苏国际
+https://litchi-play-encrypted-site.jstv.com/applive/jsgjpro.m3u8?txSecret=13e2ad053cd6271206297f401fcbd994&txTime=6b50df49
+#EXTINF:-1 tvg-name="优漫卡通" group-title="少儿频道",优漫卡通
+https://litchi-play-encrypted-site.jstv.com/applive/ymktpro.m3u8?txSecret=9d3635bca4fac9f02f321b2e3a01750b&txTime=6b50df49
