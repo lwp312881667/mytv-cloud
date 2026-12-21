@@ -24,6 +24,8 @@ CANDS = [
     ("official", ["LOCAL:official_cctv.m3u"]),
     # 自建直采：江苏台官方直播（荔枝 CDN 长效签名）
     ("jstv", ["LOCAL:official_jstv.m3u"]),
+    # 自建直采：浏览器嗅探型官方直播（东方/河南等，短效签名，每次构建刷新）
+    ("browser", ["LOCAL:official_live.m3u"]),
     ("Guovin", ["https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u",
                 "https://cdn.jsdelivr.net/gh/Guovin/iptv-api@gd/output/result.m3u"]),
     # Guovin 的 IPv6/4K 优化版（其中 IPv4 线路仍然保留，纯 IPv6 会被过滤）
@@ -359,7 +361,7 @@ def main():
 
     # 自采源信任名单：这些线路已由采集器在本机验证过，境外 runner 探活会误杀（腾讯云鉴权按 IP/区域）
     TRUST = set()
-    for tf in ("official_jstv.m3u",):
+    for tf in ("official_jstv.m3u", "official_live.m3u"):
         try:
             for ln in open(os.path.join(BASE, tf), encoding="utf-8"):
                 ln = ln.strip()
