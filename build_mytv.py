@@ -5,6 +5,7 @@
 """
 import json, os, re, ssl, sys, time, collections, urllib.request
 import concurrent.futures
+from urllib.parse import urljoin
 try:
     from pypinyin import lazy_pinyin
 except Exception:
@@ -274,27 +275,95 @@ def kds_deep_ok(url):
         return False
 
 
+def _read(url, limit, timeout=8, referer=None):
+    h = {"User-Agent": UA}
+    if referer:
+        h["Referer"] = referer
+    r = urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout, context=ctx)
+    b = r.read(limit)
+    r.close()
+    return b
+
+
+def _is_video_blob(b):
+    """分片/裸流是否真视频数据：TS 同步字节 0x47 或 fMP4 box，且体积达标。"""
+    if len(b) < MIN_SEG:
+        return False
+    if b.lstrip()[:1] == b"<":
+        return False
+    if b"ftyp" in b[:64] or b"styp" in b[:64] or b"moov" in b[:4096]:
+        return True
+    if b[:1] == b"\x47":
+        hits = sum(1 for i in range(0, min(len(b) - 188, 188 * 8), 188) if b[i] == 0x47)
+        return hits >= 5
+    return False
+
+
+def deep_ok(url, referer=None):
+    """深验证：m3u8 主清单 -> 媒体清单 -> 首个分片真视频；裸 TS 直接验同步字节。"""
+    try:
+        b = _read(url, 16384, 7, referer)
+    except Exception:
+        return False, "net"
+    if b"#EXT" not in b:
+        if b[:1] == b"\x47" or b"ftyp" in b[:64]:
+            return (True, "raw") if _is_video_blob(b) else (False, "raw-small")
+        return False, ("html" if b.lstrip()[:1] == b"<" else "notm3u8")
+    txt = b.decode("utf-8", "ignore")
+    base = url
+    if "#EXT-X-STREAM-INF" in txt:
+        subs = [l.strip() for l in txt.splitlines() if l.strip() and not l.startswith("#")]
+        if not subs:
+            return False, "empty-master"
+        base = urljoin(url, subs[0])
+        try:
+            b2 = _read(base, 32768, 8, referer)
+        except Exception:
+            return False, "sub-fail"
+        txt = b2.decode("utf-8", "ignore")
+    segs = [l.strip() for l in txt.splitlines() if l.strip() and not l.startswith("#")]
+    if not segs:
+        return False, "noseg"
+    for s in segs[:2]:
+        try:
+            b3 = _read(urljoin(base, s), MIN_SEG + 8192, 8, referer)
+            if _is_video_blob(b3) or (b3[:1] == b"\x47" and len(b3) >= 4096):
+                return True, "seg"
+        except Exception:
+            continue
+    return False, "seg-fail"
+
+
 def probe(item):
     url = item["url"]
-    try:
-        t0 = time.time()
-        h = {"User-Agent": UA, "Range": "bytes=0-1500"}
-        if item["src"] == "hacks":
-            h["Referer"] = "https://iptv.hacks.tools/"
-        req = urllib.request.Request(url, headers=h)
-        r = urllib.request.urlopen(req, timeout=6, context=ctx)
-        code = r.status
-        body = r.read(1500)
-        r.close()
-        ok = code in (200, 206) and (b"#EXTM3U" in body or b"#EXTINF" in body or b"\x47" in body)
-        if ok and item["src"] == "kds":
-            ok = kds_deep_ok(url)  # 超级iTV 库里大量线路只回 1KB 空包
-        item["_st"] = "ok" if ok else "bad"
-        item["_info"] = round(time.time() - t0, 2)
-    except Exception as e:
-        item["_st"] = "fail"
-        item["_info"] = str(e)[:40]
+    ref = "https://iptv.hacks.tools/" if item["src"] == "hacks" else None
+    t0 = time.time()
+    ok, why = deep_ok(url, ref)
+    if not ok and why == "net":                        # 网络抖动重试一次，降低误杀
+        time.sleep(0.6)
+        ok, why = deep_ok(url, ref)
+    item["_st"] = "ok" if ok else "bad"
+    item["_info"] = round(time.time() - t0, 2) if ok else why
     return item
+
+
+_CCTV_URL = re.compile(r"(?i)(?:^|[^a-z0-9])cctv[-_ ]?0?(\d{1,2})(?![0-9])")
+
+
+def url_name_conflict(nm, url):
+    """URL 里自带明确的频道标识却与台名矛盾 -> 判为错配（源里常见的张冠李戴）。"""
+    u = url.lower()
+    m = _CCTV_URL.search(u)
+    if m:
+        num = int(m.group(1))
+        mm = re.match(r"(?i)^CCTV[- ]?0?(\d{1,2})", nm)
+        if mm and 1 <= num <= 17 and int(mm.group(1)) != num:
+            return True
+    if re.search(r"rthk", u) and not re.search(r"RTHK|香港电台|港台", nm, re.I):
+        return True
+    if re.search(r"(?:^|[^a-z])(?:tvb|jade|pearl)", u) and not re.search(r"TVB|翡翠|明珠|无线", nm, re.I):
+        return True
+    return False
 
 
 def load_kds(channels):
@@ -388,6 +457,8 @@ def main():
             x["_st"], x["_info"] = "ok", 0.0
         ok = [x for x in trusted + res if x["_st"] == "ok"]
         print(f"[probe] 可用 {len(ok)}/{len(trusted) + len(res)}（含信任 {len(trusted)}）")
+        reasons = collections.Counter(str(x.get("_info")) for x in res if x["_st"] != "ok")
+        print("[probe] 剔除原因", reasons.most_common(8))
     if not ok:
         sys.exit(1)
 
@@ -602,9 +673,13 @@ def main():
         g, nm = decide(x["group"], nm0)
         nm = canon_cctv(pad(nm))
         nm = QUAL_RE.sub("", re.sub(r"\s+", " ", nm)).strip()
+        nm = nm.strip()
         nm = ALIAS.get(nm, nm)
         if g == "港澳台频道" and len(nm) >= 4 and nm.endswith("台"):
             nm = nm[:-1]  # 「东森电影台 / 东森电影」这类同台异名合并
+        if url_name_conflict(nm, x["url"]):
+            print(f"[skip-mislabel] {x['name']} -> {x['url'][:70]}")
+            continue
         if not nm:
             continue
         if g not in KNOWN_GROUPS:  # 新源里的英文/杂分组统一收到「其他频道」
