@@ -8,7 +8,7 @@ https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv3_1/index.m3u8?b=200-21
 #EXTINF:-1 tvg-name="CCTV-4 中文国际" tvg-id="cctv4" group-title="央视频道",CCTV-4 中文国际
 https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv4_1/index.m3u8?b=200-2100
 #EXTINF:-1 tvg-name="CCTV-5 体育" tvg-id="cctv5" group-title="央视频道",CCTV-5 体育
-https://ldcctvwbcdbd.a.bdydns.com/ldcctvwbcd/cdrmldcctv5_1/index.m3u8?b=200-2100
+https://ldcctvwbcdks.v.kcdnvip.com/ldcctvwbcd/cdrmldcctv5_1/index.m3u8?b=200-2100
 #EXTINF:-1 tvg-name="CCTV-5+ 体育赛事" tvg-id="cctv5p" group-title="央视频道",CCTV-5+ 体育赛事
 https://ldocctvwbcdtxy.liveplay.myqcloud.com/ldncctvwbcd/cdrmldcctv5p_1/index.m3u8?b=200-2100
 #EXTINF:-1 tvg-name="CCTV-6 电影" tvg-id="cctv6" group-title="电影频道",CCTV-6 电影
@@ -32,7 +32,7 @@ https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv14_1/index.m3u8?b=200-2
 #EXTINF:-1 tvg-name="CCTV-15 音乐" tvg-id="cctv15" group-title="音乐频道",CCTV-15 音乐
 https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv15_1/index.m3u8?b=200-2100
 #EXTINF:-1 tvg-name="CCTV-16 奥林匹克" tvg-id="cctv16" group-title="央视频道",CCTV-16 奥林匹克
-https://ldcctvwbcdbd.a.bdydns.com/ldcctvwbcd/cdrmldcctv16_1/index.m3u8?b=200-2100
+https://ldcctvwbcdks.v.kcdnvip.com/ldcctvwbcd/cdrmldcctv16_1/index.m3u8?b=200-2100
 #EXTINF:-1 tvg-name="CCTV-17 农业农村" tvg-id="cctv17" group-title="央视频道",CCTV-17 农业农村
 https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv17_1/index.m3u8?b=200-2100
 #EXTINF:-1 tvg-name="CCTV-4K 超高清" tvg-id="cctv4k" group-title="4K/8K超高清",CCTV-4K 超高清
