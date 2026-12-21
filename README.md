@@ -48,6 +48,8 @@ https://raw.githubusercontent.com/lwp312881667/mytv-cloud/main/output/mytv.m3u
 | CCSH/IPTV | `https://raw.githubusercontent.com/CCSH/IPTV/main/live.m3u` | 每日采集整合，频道量最大 |
 | iptv-org/iptv（中国区） | `https://iptv-org.github.io/iptv/countries/cn.m3u` | 英文台名自动折回中文；全球总集因体量与境外台过多未并入 |
 | vbskycn、peterhchina、hacks.tools、iptv_alive、mzky/checklist | 见 `build_mytv.py` 的 `CANDS` | 原有源 |
+| akiralereal/iptv（精选） | `IPTV.m3u`（raw + jsDelivr） | 20 条港台/国际/文旅精选 |
+| akiralereal/iptv（web 采集） | `from-the-web/from-the-web.m3u` | 80 条影视/港台/东南亚 |
 
 `Ftindy/IPTV-URL` 仓库及 `IPTV.m3u`、`4K.m3u` 等路径实测均返回 404，已确认不可用，未并入。
 
