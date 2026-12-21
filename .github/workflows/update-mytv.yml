@@ -29,7 +29,9 @@ jobs:
           python-version: '3.11'
 
       - name: Install deps
-        run: pip install --quiet pypinyin
+        run: |
+          pip install --quiet pypinyin playwright
+          python -m playwright install --with-deps chromium
 
       # 自建直采层：刷新官方直连源（抓取失败保留上次结果，不中断）
       - name: Refresh official CCTV
@@ -39,6 +41,11 @@ jobs:
       - name: Refresh official JSTV
         continue-on-error: true
         run: python official_jstv.py
+
+      - name: Refresh official browser (东方/河南等)
+        continue-on-error: true
+        timeout-minutes: 12
+        run: python official_browser.py
 
       - name: Build m3u
         run: python build_mytv.py
@@ -52,11 +59,11 @@ jobs:
             echo "output/mytv.m3u 为空，放弃提交"
             exit 1
           fi
-          if [ -z "$(git status --porcelain output/mytv.m3u official_cctv.m3u official_jstv.m3u cctv_map.json)" ]; then
+          if [ -z "$(git status --porcelain output/mytv.m3u official_cctv.m3u official_jstv.m3u official_live.m3u cctv_map.json)" ]; then
             echo "内容无变化，跳过提交"
             exit 0
           fi
-          git add output/mytv.m3u official_cctv.m3u official_jstv.m3u cctv_map.json
+          git add output/mytv.m3u official_cctv.m3u official_jstv.m3u official_live.m3u cctv_map.json
           git commit -m "update $(date +%F' '%H:%M) $(wc -l < output/mytv.m3u) lines"
           for i in 1 2 3 4 5; do
             if git pull --rebase --autostash origin main && git push origin HEAD:main; then
