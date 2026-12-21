@@ -7,7 +7,7 @@
 import os, re
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-SRCS = [os.path.join(BASE, "official_live.m3u"), os.path.join(BASE, "official_gdtv.m3u")]
+SRCS = [os.path.join(BASE, "official_live.m3u")]
 OUT = os.path.join(BASE, "output", "mytv.m3u")
 
 
