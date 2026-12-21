@@ -1,0 +1,62 @@
+{
+ "1": [
+  "https://ldncctvwbcdbd.a.bdydns.com/ldncctvwbcd/cdrmldcctv1_1/index.m3u8?b=200-2100"
+ ],
+ "2": [
+  "https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv2_1/index.m3u8?b=200-2100"
+ ],
+ "3": [
+  "https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv3_1/index.m3u8?b=200-2100"
+ ],
+ "4": [
+  "https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv4_1/index.m3u8?b=200-2100"
+ ],
+ "5": [
+  "https://ldcctvwbcdbd.a.bdydns.com/ldcctvwbcd/cdrmldcctv5_1/index.m3u8?b=200-2100"
+ ],
+ "5p": [
+  "https://ldocctvwbcdtxy.liveplay.myqcloud.com/ldncctvwbcd/cdrmldcctv5p_1/index.m3u8?b=200-2100"
+ ],
+ "6": [
+  "https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv6_1/index.m3u8?b=200-2100"
+ ],
+ "7": [
+  "https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv7_1/index.m3u8?b=200-2100"
+ ],
+ "8": [
+  "https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv8_1/index.m3u8?b=200-2100"
+ ],
+ "9": [
+  "https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv9_1/index.m3u8?b=200-2100"
+ ],
+ "10": [
+  "https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv10_1/index.m3u8?b=200-2100"
+ ],
+ "11": [
+  "https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv11_1/index.m3u8?b=200-2100"
+ ],
+ "12": [
+  "https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv12_1/index.m3u8?b=200-2100"
+ ],
+ "13": [
+  "https://ldncctvwbcdbd.a.bdydns.com/ldncctvwbcd/cdrmldcctv13_1/index.m3u8?b=200-2100"
+ ],
+ "14": [
+  "https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv14_1/index.m3u8?b=200-2100"
+ ],
+ "15": [
+  "https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv15_1/index.m3u8?b=200-2100"
+ ],
+ "16": [
+  "https://ldcctvwbcdbd.a.bdydns.com/ldcctvwbcd/cdrmldcctv16_1/index.m3u8?b=200-2100"
+ ],
+ "17": [
+  "https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv17_1/index.m3u8?b=200-2100"
+ ],
+ "4k": [
+  "https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv4k_1/index.m3u8?b=200-2100"
+ ],
+ "8k": [
+  "https://ldocctvwbcdtxy.liveplay.myqcloud.com/ldncctvwbcd/cdrmldcctv8k_1/index.m3u8?b=200-2100"
+ ]
+}
