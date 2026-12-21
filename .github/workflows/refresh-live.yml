@@ -1,0 +1,58 @@
+name: refresh-live
+
+# 高频刷新：只刷官方短效签名线路（东方/河南等），不重跑全量构建
+on:
+  schedule:
+    - cron: '25 * * * *'      # 每小时 25 分（北京时间）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-mytv           # 与主构建串行，避免同时 push
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install playwright
+        run: |
+          pip install --quiet playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Grab official streams
+        run: python official_browser.py
+
+      - name: Patch output m3u
+        run: python patch_live.py
+
+      - name: Commit
+        run: |
+          set -e
+          git config user.name "mytv-bot"
+          git config user.email "bot@users.noreply.github.com"
+          if [ -z "$(git status --porcelain official_live.m3u output/mytv.m3u)" ]; then
+            echo "无变化，跳过"
+            exit 0
+          fi
+          git add official_live.m3u output/mytv.m3u
+          git commit -m "refresh live $(date +%F' '%H:%M)"
+          for i in 1 2 3 4; do
+            if git pull --rebase --autostash origin main && git push origin HEAD:main; then
+              echo "push 成功"; exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            sleep 8
+          done
+          echo "push 失败"; exit 1
