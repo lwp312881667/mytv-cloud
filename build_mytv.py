@@ -56,6 +56,21 @@ CANDS = [
     # akiralereal/iptv：from-the-web 采集表（影视/港台/国际/东南亚等 80 条）
     ("akiraweb", ["https://raw.githubusercontent.com/akiralereal/iptv/main/from-the-web/from-the-web.m3u",
                   "https://cdn.jsdelivr.net/gh/akiralereal/iptv@main/from-the-web/from-the-web.m3u"]),
+    # 新增补充源（2026-12-22）：zbds/zbefine 等自带大量省级/地市台官方直连，补卫视与地方台短板
+    ("zbds", ["https://live.zbds.top/tv/iptv4.m3u"]),
+    ("zbefine", ["https://cdn.jsdelivr.net/gh/zbefine/iptv/iptv.m3u",
+                 "https://raw.githubusercontent.com/zbefine/iptv/main/iptv.m3u"]),
+    ("MercuryZz", ["https://cdn.jsdelivr.net/gh/MercuryZz/IPTVN@Files/IPTV.m3u",
+                   "https://raw.githubusercontent.com/MercuryZz/IPTVN/Files/IPTV.m3u"]),
+    ("jazzforlove", ["https://jazzforlove.github.io/IPTV/CN-IPTV.m3u"]),
+    ("cuikaipeng", ["https://gh-proxy.com/https://raw.githubusercontent.com/cuikaipeng/IPTV/main/IPTV.m3u",
+                    "https://cdn.jsdelivr.net/gh/cuikaipeng/IPTV@main/IPTV.m3u"]),
+    ("skddyj", ["https://gh-proxy.com/https://raw.githubusercontent.com/skddyj/iptv/main/IPTV.m3u",
+                "https://cdn.jsdelivr.net/gh/skddyj/iptv@main/IPTV.m3u"]),
+    ("Rivens7", ["https://gh-proxy.com/https://raw.githubusercontent.com/Rivens7/Livelist/main/IPTV.m3u",
+                 "https://cdn.jsdelivr.net/gh/Rivens7/Livelist@main/IPTV.m3u"]),
+    # 家用宽带实测通过的线路固化名单（home_ok.m3u，用本机同网逐条深探活，免 runner 误杀）
+    ("homeok", ["LOCAL:home_ok.m3u"]),
     ("hd", ["LOCAL:hd_local.m3u"]),
     ("kds", ["LOCAL:kds_raw.json"]),
 ]
@@ -491,7 +506,7 @@ def main():
 
     # 自采源信任名单：这些线路已由采集器在本机验证过，境外 runner 探活会误杀（腾讯云鉴权按 IP/区域）
     TRUST = set()
-    for tf in ("official_jstv.m3u", "official_live.m3u", "official_domain.m3u"):
+    for tf in ("official_jstv.m3u", "official_live.m3u", "official_domain.m3u", "home_ok.m3u"):
         try:
             for ln in open(os.path.join(BASE, tf), encoding="utf-8"):
                 ln = ln.strip()
@@ -727,11 +742,16 @@ def main():
     def sort_time(x):
         return float(x["_info"]) if isinstance(x["_info"], (int, float)) else 99.0
 
+    # key=txiptv 的 IP 池线（标称 8.8M 实测只有几百 K，家用宽带必卡）即使探活通过也强制沉底
+    TXIPTV_RE = re.compile(r"[?&]key=txiptv", re.I)
+
     def sort_key(x):
         """每台内按带宽余量从大到小排：官方/快线在前，跟不上的慢线沉到末尾。"""
         mg = x.get("_mg")
         if not isinstance(mg, (int, float)):
             mg = 3.0
+        if TXIPTV_RE.search(x["url"]):
+            mg = min(mg, 0.05)
         return (-min(mg, 50.0), sort_time(x))
 
     grouped = collections.defaultdict(list)
