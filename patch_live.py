@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""把官方短效线路原位刷新进 output/mytv.m3u（不重跑全量构建）。
-读 official_live.m3u / official_gdtv.m3u（新抓到的签名地址）：
-- 成品里已有同域名线路 -> 原位替换
-- 成品里该台没有这个源站 -> 在该台线路块末尾追加（保证官方线路始终存在）
+"""把官方短效线路原位刷新进 output/mytv.m3u（不重跑全量构建，由 refresh-live.yml 每小时调用）。
+读 official_live.m3u（新抓到的签名地址）：
+- 成品里已有同域名线路 -> 原位替换地址
+- 成品里该台没有这个源站 -> 插到该台线路块的最前面（官方线优先于其它源）
 """
 import os, re
 
@@ -76,7 +76,8 @@ def main():
                     lines[same[0]] = new_u
                     changed += 1
             elif urls:
-                inserts.append((urls[-1] + 1, new_u))
+                # 插到线路块最前面（按位置倒序插入不会互相影响），让官方直采线排第一
+                inserts.append((urls[0], new_u))
                 appended += 1
     for pos, u in sorted(inserts, reverse=True):
         lines.insert(pos, u)
