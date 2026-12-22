@@ -96,7 +96,7 @@ KNOWN_GROUPS = set(GROUP_ORDER)
 
 # 频道名后缀清洗：把「CCTV 1 50 FPS」「湖南卫视HEVC」这类画质/编码标记去掉，
 # 让同一频道的多条线路归到同一个频道名下（4K/8K/UHD 保留，用于单独分组）。
-QUAL_RE = re.compile(r"(?i)(?:\s*(?:\d{2}\s*fps|hevc|h\.?265|avc|h\.?264|hdr|超高清|高清|超清|标清|蓝光|原画|流畅|hd|sd))+$")
+QUAL_RE = re.compile(r"(?i)(?:\s*(?:\d{2}\s*fps|hevc|h\.?265|avc|h\.?264|hdr|高清|超清|标清|蓝光|原画|流畅|hd|sd))+$")
 TAG_RE = re.compile(r'(?i)\s*(?:\((?:2160|1080|720|576|540|480|360|240)p\)|\[(?:not 24/7|geo-blocked|offline)\]|\(\d{3,4}p\))')
 CCTV_RE = re.compile(r"(?i)^CCTV[- ]?(\d{1,2})(\+)?(.*)$")
 
@@ -334,6 +334,65 @@ def deep_ok(url, referer=None):
     return False, "seg-fail"
 
 
+SEG_CAP = 4 * 1024 * 1024  # 测速时单分片最多读 4MB
+
+
+def _read_timed(url, limit, timeout=12, referer=None):
+    """读完整个分片（≤limit），返回 (bytes, 耗时秒)。"""
+    h = {"User-Agent": UA}
+    if referer:
+        h["Referer"] = referer
+    t0 = time.time()
+    r = urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout, context=ctx)
+    buf = bytearray()
+    while len(buf) < limit:
+        try:
+            c = r.read(min(65536, limit - len(buf)))
+        except Exception:
+            break
+        if not c:
+            break
+        buf += c
+    try:
+        r.close()
+    except Exception:
+        pass
+    return bytes(buf), max(time.time() - t0, 0.02)
+
+
+def measure_margin(url, referer=None):
+    """带宽余量 = 分片时长 / 实际下载该分片耗时。
+    >=1 表示下载整块的时间短于它要播放的时长，能跟上码率；<1 表示放一会儿就会卡。"""
+    try:
+        b = _read(url, 16384, 7, referer)
+        txt = b.decode("utf-8", "ignore")
+        if "#EXT" not in txt:
+            return None                      # 裸 TS 流没有分片时长，不测
+        base = url
+        if "#EXT-X-STREAM-INF" in txt:
+            subs = [l.strip() for l in txt.splitlines() if l.strip() and not l.startswith("#")]
+            if not subs:
+                return None
+            base = urljoin(url, subs[0])
+            txt = _read(base, 32768, 8, referer).decode("utf-8", "ignore")
+        durs = [float(m.group(1)) for m in re.finditer(r"#EXTINF:\s*([0-9.]+)", txt)]
+        segs = [l.strip() for l in txt.splitlines() if l.strip() and not l.startswith("#")]
+        if not segs or not durs or durs[0] <= 0:
+            return None
+        b3, dt = _read_timed(urljoin(base, segs[0]), SEG_CAP, 12, referer)
+        if len(b3) < MIN_SEG:
+            return None
+        return round(durs[0] / dt, 2)
+    except Exception:
+        return None
+
+
+def speed_probe(item):
+    ref = "https://iptv.hacks.tools/" if item["src"] == "hacks" else None
+    item["_mg"] = measure_margin(item["url"], ref)
+    return item
+
+
 def probe(item):
     url = item["url"]
     ref = "https://iptv.hacks.tools/" if item["src"] == "hacks" else None
@@ -445,7 +504,7 @@ def main():
     if os.environ.get("MYTV_DRY"):
         print("[probe] DRY 模式：跳过探测，全部视为可用")
         for x in channels:
-            x["_st"], x["_info"] = "ok", 0.0
+            x["_st"], x["_info"], x["_mg"] = "ok", 0.0, None
         ok = channels
     else:
         print(f"[fetch] 共 {len(channels)} 条，开始探测")
@@ -454,11 +513,21 @@ def main():
         with concurrent.futures.ThreadPoolExecutor(max_workers=64) as ex:
             res = list(ex.map(probe, rest))
         for x in trusted:
-            x["_st"], x["_info"] = "ok", 0.0
+            x["_st"], x["_info"], x["_mg"] = "ok", 0.0, 99.0
         ok = [x for x in trusted + res if x["_st"] == "ok"]
         print(f"[probe] 可用 {len(ok)}/{len(trusted) + len(res)}（含信任 {len(trusted)}）")
         reasons = collections.Counter(str(x.get("_info")) for x in res if x["_st"] != "ok")
         print("[probe] 剔除原因", reasons.most_common(8))
+        # 测速：算「分片时长 / 实际下载耗时」的带宽余量，<1 的一放就卡
+        todo = [x for x in ok if x["url"] not in TRUST]
+        if todo and not os.environ.get("MYTV_NOSPEED"):
+            print(f"[speed] 开始测速 {len(todo)} 条")
+            with concurrent.futures.ThreadPoolExecutor(max_workers=64) as ex:
+                list(ex.map(speed_probe, todo))
+            mgs = [x["_mg"] for x in todo if isinstance(x.get("_mg"), (int, float))]
+            slow = [m for m in mgs if m < 1.0]
+            print(f"[speed] 测出码率余量 {len(mgs)} 条，可跟上的 {len(mgs) - len(slow)} 条，"
+                  f"带宽不足(<1.0x) {len(slow)} 条")
     if not ok:
         sys.exit(1)
 
@@ -658,6 +727,13 @@ def main():
     def sort_time(x):
         return float(x["_info"]) if isinstance(x["_info"], (int, float)) else 99.0
 
+    def sort_key(x):
+        """每台内按带宽余量从大到小排：官方/快线在前，跟不上的慢线沉到末尾。"""
+        mg = x.get("_mg")
+        if not isinstance(mg, (int, float)):
+            mg = 3.0
+        return (-min(mg, 50.0), sort_time(x))
+
     grouped = collections.defaultdict(list)
     AD_NAME = re.compile(r"(休闲推荐|热门推荐|广告|推广|宣传|扫码|红包|测试台|试看|购物推荐)", re.I)
     AD_URL = re.compile(r"(ad\.m3u8|id=ad|tvad|kdsvod|/advert|/guanggao)", re.I)
@@ -696,8 +772,9 @@ def main():
         return (RANK.get(kv[0][0], 900), kv[0][1])
 
     lines = []
+    slow_out = 0
     for (g, nm), lst in sorted(grouped.items(), key=gkey):
-        lst.sort(key=sort_time)
+        lst.sort(key=sort_key)
         seen, keep = set(), []
         for x in lst:
             if x["url"] in seen:
@@ -705,8 +782,12 @@ def main():
             seen.add(x["url"])
             keep.append(x)
         for x in keep:
+            mg = x.get("_mg")
+            if isinstance(mg, (int, float)) and mg < 1.0:
+                slow_out += 1
             lines.append(f'#EXTINF:-1 group-title="{g}",{nm}')
             lines.append(x["url"])
+    print(f"[speed] 成品里带宽不足(<1.0x)的线路 {slow_out} 条（已沉到各台末尾）")
 
     os.makedirs(OUT_DIR, exist_ok=True)
     with open(OUT_FILE, "w", encoding="utf-8") as f:
