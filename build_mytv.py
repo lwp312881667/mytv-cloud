@@ -337,15 +337,15 @@ def deep_ok(url, referer=None):
 SEG_CAP = 4 * 1024 * 1024  # 测速时单分片最多读 4MB
 
 
-def _read_timed(url, limit, timeout=12, referer=None):
-    """读完整个分片（≤limit），返回 (bytes, 耗时秒)。"""
+def _read_timed(url, limit, timeout=12, referer=None, budget=10):
+    """读完整个分片（≤limit），返回 (bytes, 耗时秒)。总耗时不超过 budget 秒，免得慢源拖死整轮。"""
     h = {"User-Agent": UA}
     if referer:
         h["Referer"] = referer
     t0 = time.time()
     r = urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout, context=ctx)
     buf = bytearray()
-    while len(buf) < limit:
+    while len(buf) < limit and time.time() - t0 < budget:
         try:
             c = r.read(min(65536, limit - len(buf)))
         except Exception:
