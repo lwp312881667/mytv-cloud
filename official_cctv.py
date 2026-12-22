@@ -45,14 +45,6 @@ def url_of(pre, host, n):
     return "https://%s%s/%s/cdrmldcctv%s_1/index.m3u8?b=200-2100" % (pre, host, pre, n)
 
 
-def variants(u):
-    """由 master 地址派生出子清单(720/576/480)地址"""
-    out = [u]
-    for br in ("td", "ud", "sd"):
-        out.append(u + "&BR=" + br if "?" in u else u + "?BR=" + br)
-    return out
-
-
 def ok(u):
     """校验：能取到 m3u8，且（若是 master）子清单能取到、或（若是子清单）能取到分片"""
     try:
