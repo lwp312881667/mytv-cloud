@@ -3,7 +3,7 @@
 适用于"服务端签发短时签名（wsTime/txTime）+ 需点击播放"的台，云端每次构建刷新。
 输出 official_live.m3u。
 """
-import json, os, re, sys
+import os, re
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
