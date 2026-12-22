@@ -2,9 +2,10 @@
 
 为小米电视上的 myTV 提供自动更新的 IPTV 直播源，构建与提交全部在 GitHub Actions 上完成，不依赖本地电脑开机。
 
-- `build_mytv.py`：抓取多个公开源 → 并发探测可用性（含 m3u8 首片真实数据校验）→ 归一别名、按省/央视/港澳台/少儿/电影分组 → 输出 `output/mytv.m3u`
+- `build_mytv.py`：抓取多个公开源 → 并发深度探活（m3u8 主清单→子清单→首个分片真视频数据）→ 测「带宽余量」（分片时长 ÷ 实际下载耗时）→ 归一别名、按省/央视/港澳台/少儿/电影分组 → 每台按余量从大到小排序（`key=txiptv` 的 IP 池线无论余量多少一律沉到该台末尾）→ 输出 `output/mytv.m3u`
 - `.github/workflows/update-mytv.yml`：每天北京时间 04:10 / 16:10 自动构建并提交，构建完自动刷新 jsDelivr 缓存
-- 每个频道保留**全部**实测可用线路（按响应速度排序，去重），不做条数截断
+- `.github/workflows/refresh-live.yml`：每小时 25 分只刷新东方/河南等短效签名官方线，`patch_live.py` 原位替换进成品（不重跑全量）
+- 每个频道保留**全部**实测可用线路（排序不截断、不删线）
 
 ## 电视端订阅地址（推荐）
 
@@ -38,7 +39,7 @@ https://raw.githubusercontent.com/lwp312881667/mytv-cloud/main/output/mytv.m3u
 ## 失败处理
 
 构建脚本失败时不会提交（保留上一版订阅可用）；`git push` 遇到远端更新会自动 `git pull --rebase` 并重试 5 次，同一时间只跑一个构建任务，避免两个任务互相覆盖。
-## 聚合的直播源（2026-12-20 扩容）
+## 聚合的直播源（2026-12-22 扩容）
 
 | 源 | 地址 | 特点 |
 | --- | --- | --- |
@@ -50,8 +51,23 @@ https://raw.githubusercontent.com/lwp312881667/mytv-cloud/main/output/mytv.m3u
 | vbskycn、peterhchina、hacks.tools、iptv_alive、mzky/checklist | 见 `build_mytv.py` 的 `CANDS` | 原有源 |
 | akiralereal/iptv（精选） | `IPTV.m3u`（raw + jsDelivr） | 20 条港台/国际/文旅精选 |
 | akiralereal/iptv（web 采集） | `from-the-web/from-the-web.m3u` | 80 条影视/港台/东南亚 |
+| zbds（直播源站） | `https://live.zbds.top/tv/iptv4.m3u` | 2026-12-22 新增，大量省级/地市台官方直连（浙江 cztv、黑龙江 hljtv、吉林 jlntv、河北 hebyun、苏州、东方/湖南/东南卫视等） |
+| zbefine/iptv | `https://cdn.jsdelivr.net/gh/zbefine/iptv/iptv.m3u` | 2026-12-22 新增，县市级台海量（河南/河北/吉林/浙江/四川） |
+| MercuryZz/IPTVN | `https://cdn.jsdelivr.net/gh/MercuryZz/IPTVN@Files/IPTV.m3u` | 2026-12-22 新增，含浙江 cztv 系列、CGTN、部分港台 |
+| jazzforlove/IPTV、cuikaipeng/IPTV、skddyj/iptv、Rivens7/Livelist | 见 `CANDS` | 2026-12-22 新增，贡献 CGTN / 浙江新闻等；广播音频线在固化时剔除 |
 
-`Ftindy/IPTV-URL` 仓库及 `IPTV.m3u`、`4K.m3u` 等路径实测均返回 404，已确认不可用，未并入。
+**未并入的已知死源**：Ftindy/IPTV-URL（raw 与 jsDelivr 均 404）、Moexin/IPTV、joevess/IPTV、lalifeier/IPTV、yuanzl77/IPTV、iptv.228088.xyz、live.kakaxi-1.ink（DNS 不通）、gitee xxy002/zhiboyuan（404）。候选地址多为中国移动 CDN IP（39.134.x / 39.135.x），家用宽带（电信/联通）连不上，不并入。
+
+### 两个「免探活」信任名单（`build_mytv.py` 的 TRUST）
+
+GitHub Actions runner 在境外/机房，国内官方源和按 IP 鉴权的源会被它误杀，所以下列文件里的 URL 跳过探活直接保留、并排在前面：
+
+- `official_jstv.m3u`、`official_live.m3u`、`official_domain.m3u`：自采官方直连层（江苏荔枝、浏览器嗅探、官方域名白名单）
+- `home_ok.m3u`：**本机（与电视同一宽带）逐条深探活得到的固化名单**（347 条，含东方卫视/浙江卫视/湖南卫视/黑龙江卫视/东南卫视/延边卫视/山东教育卫视/东方卫视4K/苏州4K 等）。每次换网络环境或名单里的站失效，可以重跑本地的 `cand_test_all.py` + `gen_homeok.py` 重新生成并上传。
+
+### 仍需 txiptv 兜底的 10 个卫视
+
+南方、吉林、四川、天津、山西、新疆、江西、辽宁、重庆、陕西卫视：公开源里只有 `key=txiptv` 的移动 IP 池线路（家宽实测 300~1000kbps），因此只能沉底保留；这些台用电视上 MyTV 的本地源「超级iTV源」或 App 里看更流畅。
 
 去重策略：同一 URL 只探测一次；文件名中的 `50 FPS`、`HEVC`、`HD`、`(1080p)`、`[Not 24/7]` 等画质/状态标记统一剥离后归到同一频道，`CCTV 1 综合` 与 `CCTV-01` 会合并为 `CCTV-01`。
 
