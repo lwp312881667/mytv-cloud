@@ -249,47 +249,6 @@ def parse_m3u(tag, text, out):
 MIN_SEG = 20 * 1024  # 真视频分片体积下限，用于剔掉只回 1KB 错误包的假线路
 
 
-def fetch_blob(url, limit=65536):
-    h = {"User-Agent": UA}
-    r = urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=8, context=ctx)
-    b = r.read(limit)
-    r.close()
-    return b
-
-
-def segment_ok(base, body):
-    """m3u8 首层通过后，再拉首个分片，确认真有视频数据。"""
-    txt = body.decode("utf-8", "ignore")
-    if "#EXT" not in txt:
-        return True
-    cands = []
-    for ln in txt.splitlines():
-        ln = ln.strip()
-        if not ln or ln.startswith("#"):
-            continue
-        cands.append(ln if ln.startswith("http") else base.rsplit("/", 1)[0] + "/" + ln)
-        if len(cands) >= 3:
-            break
-    for cu in cands:
-        try:
-            b2 = fetch_blob(cu, limit=MIN_SEG + 1024)
-            if len(b2) >= MIN_SEG and not b2.lstrip()[:1] == b"<":
-                return True
-        except Exception:
-            continue
-    return False
-
-
-def kds_deep_ok(url):
-    try:
-        b = fetch_blob(url, limit=131072)
-        if b"#EXT" not in b:
-            return len(b) >= MIN_SEG
-        return segment_ok(url.split("?")[0], b)
-    except Exception:
-        return False
-
-
 def _read(url, limit, timeout=8, referer=None):
     h = {"User-Agent": UA}
     if referer:
@@ -451,44 +410,36 @@ def load_kds(channels):
     return len(channels) - before
 
 
+def fetch_source(tag, urls, channels):
+    """按顺序尝试一个源的多个地址，第一个成功即止，返回追加的条数（全失败返回 0）。"""
+    for u in urls:
+        try:
+            before = len(channels)
+            if tag == "kds":
+                load_kds(channels)
+            else:
+                if u.startswith("LOCAL:"):
+                    text = open(os.path.join(BASE, u[6:]), encoding="utf-8").read()
+                else:
+                    text = http_get(u, referer="https://iptv.hacks.tools/" if tag == "hacks" else None)
+                parse_m3u(tag, text, channels)
+            return len(channels) - before
+        except Exception as e:
+            print(f"[fetch] {tag} fail {str(e)[:60]}")
+    return 0
+
+
 def main():
     channels = []
     for tag, urls in CANDS:
-        got = False
-        for u in urls:
-            try:
-                if tag == "kds":
-                    n = load_kds(channels)
-                else:
-                    if u.startswith("LOCAL:"):
-                        text = open(os.path.join(BASE, u[6:]), encoding="utf-8").read()
-                    else:
-                        text = http_get(u, referer="https://iptv.hacks.tools/" if tag == "hacks" else None)
-                    before = len(channels)
-                    parse_m3u(tag, text, channels)
-                    n = len(channels) - before
-                print(f"[fetch] {tag} ok {n} 条")
-                got = True
-                break
-            except Exception as e:
-                print(f"[fetch] {tag} fail {str(e)[:60]}")
-        if not got:
-            print(f"[fetch] {tag} 全部失败")
+        n = fetch_source(tag, urls, channels)
+        print(f"[fetch] {tag} ok {n} 条" if n else f"[fetch] {tag} 全部失败")
 
     if len(channels) < 800:
         print("[fetch] 总数过少，重试一轮")
         channels = []
         for tag, urls in CANDS:
-            for u in urls:
-                try:
-                    if tag == "kds":
-                        load_kds(channels)
-                    else:
-                        text = open(os.path.join(BASE, u[6:]), encoding="utf-8").read() if u.startswith("LOCAL:") else http_get(u)
-                        parse_m3u(tag, text, channels)
-                    break
-                except Exception:
-                    pass
+            fetch_source(tag, urls, channels)
         if len(channels) < 800:
             print("抓取失败，终止")
             sys.exit(1)
