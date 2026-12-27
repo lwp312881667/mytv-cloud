@@ -684,28 +684,39 @@ http://61.136.172.236:9901/tsfile/live/0137_1.m3u8?key=txiptv&playlive=1&authid=
 #EXTINF:-1 group-title="卫视频道",东南卫视
 http://222.134.245.16:9901/tsfile/live/0137_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="卫视频道",东方卫视
-https://live-ws.kksmg.com/live/sdi5/playlist.m3u8?wsSecret=4784ebcbff9f77b4f6f6f775d0c68958&wsTime=1798414755
+https://live-ws.kksmg.com/live/vmix1/playlist.m3u8?wsSecret=d68648cd549e467b3b8435979cc077ce&wsTime=1798437889
 #EXTINF:-1 group-title="卫视频道",东方卫视
+https://live-ws.kksmg.com/live/vmix1/playlist.m3u8?wsSecret=d68648cd549e467b3b8435979cc077ce&wsTime=1798437889
 http://bp-resource-dfl.bestv.cn/155/3/video.m3u8
 #EXTINF:-1 group-title="卫视频道",东方卫视
+https://live-ws.kksmg.com/live/vmix1/playlist.m3u8?wsSecret=d68648cd549e467b3b8435979cc077ce&wsTime=1798437889
 https://epg.pw/stream/6aec3ea636542c53729b5c9dd290864ab04d4a69d2b9cb7864a9898779915898.m3u8
 #EXTINF:-1 group-title="卫视频道",东方卫视
+https://live-ws.kksmg.com/live/vmix1/playlist.m3u8?wsSecret=d68648cd549e467b3b8435979cc077ce&wsTime=1798437889
 http://36.136.38.87:9901/tsfile/live/0107_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="卫视频道",东方卫视
+https://live-ws.kksmg.com/live/vmix1/playlist.m3u8?wsSecret=d68648cd549e467b3b8435979cc077ce&wsTime=1798437889
 http://124.228.160.201:9901/tsfile/live/1005_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="卫视频道",东方卫视
+https://live-ws.kksmg.com/live/vmix1/playlist.m3u8?wsSecret=d68648cd549e467b3b8435979cc077ce&wsTime=1798437889
 http://1.197.249.58:9901/tsfile/live/0107_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="卫视频道",东方卫视
+https://live-ws.kksmg.com/live/vmix1/playlist.m3u8?wsSecret=d68648cd549e467b3b8435979cc077ce&wsTime=1798437889
 http://1.197.250.68:9901/tsfile/live/0107_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="卫视频道",东方卫视
+https://live-ws.kksmg.com/live/vmix1/playlist.m3u8?wsSecret=d68648cd549e467b3b8435979cc077ce&wsTime=1798437889
 http://112.99.193.34:9901/tsfile/live/0107_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="卫视频道",东方卫视
+https://live-ws.kksmg.com/live/vmix1/playlist.m3u8?wsSecret=d68648cd549e467b3b8435979cc077ce&wsTime=1798437889
 http://112.123.243.37:50085/tsfile/live/0124_1.m3u8?key=txiptv&playlive=0&authid=0
 #EXTINF:-1 group-title="卫视频道",东方卫视
+https://live-ws.kksmg.com/live/vmix1/playlist.m3u8?wsSecret=d68648cd549e467b3b8435979cc077ce&wsTime=1798437889
 http://121.19.134.70:808/tsfile/live/1026_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="卫视频道",东方卫视
+https://live-ws.kksmg.com/live/vmix1/playlist.m3u8?wsSecret=d68648cd549e467b3b8435979cc077ce&wsTime=1798437889
 http://61.136.172.236:9901/tsfile/live/0107_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="卫视频道",东方卫视
+https://live-ws.kksmg.com/live/vmix1/playlist.m3u8?wsSecret=d68648cd549e467b3b8435979cc077ce&wsTime=1798437889
 http://121.19.134.146:808/tsfile/live/1016_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="卫视频道",云南卫视
 http://183.11.239.36:808/hls/52/index.m3u8
@@ -1044,28 +1055,39 @@ http://61.136.172.236:9901/tsfile/live/0117_1.m3u8?key=txiptv&playlive=1&authid=
 #EXTINF:-1 group-title="卫视频道",河北卫视
 http://222.134.245.16:9901/tsfile/live/0117_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="卫视频道",河南卫视
-https://tvcdn.stream3.hndt.com/tv/65c4a6d5017e1000b2b6ea2500000000_transios/playlist.m3u8?wsSecret=82ef27416602586cf7207a7900225f46&wsTime=1798342711&auth=eyJjbGllbnRfaWQiOiJiZDQ4NTlkY2Q3YjE0MWVlYjI5N2UyZjZiNjMzM2NlYyIsImRpc3RpbmN0X2lkIjoiMWEyYjRiOTRjZDY3ZDAtMDJmMzEzYmM0YjkyMjdjLTI2MDAxOTUxLTEwOTI4MDAtMWEyYjRiOTRjZDdhYzciLCJ1c2VyX2lkIjoiIiwibGliIjoianMiLCJkYXRlIjoiMjAyNjEyMjYiLCJjaGFubmVsX2lkIjoiMTQ1In0%3D
+https://tvcdn.stream3.hndt.com/tv/65c4a6d5017e1000b2b6ea2500000000_transios/playlist.m3u8?wsSecret=9e9984f474f5d3069fd52900056b0c59&wsTime=1798365889&auth=eyJjbGllbnRfaWQiOiJiZDQ4NTlkY2Q3YjE0MWVlYjI5N2UyZjZiNjMzM2NlYyIsImRpc3RpbmN0X2lkIjoiMWEyYjYxYTUzMjBhYzktMDBlNzZiMWIwYTJmMGU2OC0yNjAwMTk1MS0xMDkyODAwLTFhMmI2MWE1MzIxMTNjMyIsInVzZXJfaWQiOiIiLCJsaWIiOiJqcyIsImRhdGUiOiIyMDI2MTIyNyIsImNoYW5uZWxfaWQiOiIxNDUifQ%3D%3D
 #EXTINF:-1 group-title="卫视频道",河南卫视
+https://tvcdn.stream3.hndt.com/tv/65c4a6d5017e1000b2b6ea2500000000_transios/playlist.m3u8?wsSecret=9e9984f474f5d3069fd52900056b0c59&wsTime=1798365889&auth=eyJjbGllbnRfaWQiOiJiZDQ4NTlkY2Q3YjE0MWVlYjI5N2UyZjZiNjMzM2NlYyIsImRpc3RpbmN0X2lkIjoiMWEyYjYxYTUzMjBhYzktMDBlNzZiMWIwYTJmMGU2OC0yNjAwMTk1MS0xMDkyODAwLTFhMmI2MWE1MzIxMTNjMyIsInVzZXJfaWQiOiIiLCJsaWIiOiJqcyIsImRhdGUiOiIyMDI2MTIyNyIsImNoYW5uZWxfaWQiOiIxNDUifQ%3D%3D
 http://61.136.172.236:9901/tsfile/live/0139_1.m3u8
 #EXTINF:-1 group-title="卫视频道",河南卫视
+https://tvcdn.stream3.hndt.com/tv/65c4a6d5017e1000b2b6ea2500000000_transios/playlist.m3u8?wsSecret=9e9984f474f5d3069fd52900056b0c59&wsTime=1798365889&auth=eyJjbGllbnRfaWQiOiJiZDQ4NTlkY2Q3YjE0MWVlYjI5N2UyZjZiNjMzM2NlYyIsImRpc3RpbmN0X2lkIjoiMWEyYjYxYTUzMjBhYzktMDBlNzZiMWIwYTJmMGU2OC0yNjAwMTk1MS0xMDkyODAwLTFhMmI2MWE1MzIxMTNjMyIsInVzZXJfaWQiOiIiLCJsaWIiOiJqcyIsImRhdGUiOiIyMDI2MTIyNyIsImNoYW5uZWxfaWQiOiIxNDUifQ%3D%3D
 http://124.90.45.52:9901/tsfile/live/0113_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="卫视频道",河南卫视
+https://tvcdn.stream3.hndt.com/tv/65c4a6d5017e1000b2b6ea2500000000_transios/playlist.m3u8?wsSecret=9e9984f474f5d3069fd52900056b0c59&wsTime=1798365889&auth=eyJjbGllbnRfaWQiOiJiZDQ4NTlkY2Q3YjE0MWVlYjI5N2UyZjZiNjMzM2NlYyIsImRpc3RpbmN0X2lkIjoiMWEyYjYxYTUzMjBhYzktMDBlNzZiMWIwYTJmMGU2OC0yNjAwMTk1MS0xMDkyODAwLTFhMmI2MWE1MzIxMTNjMyIsInVzZXJfaWQiOiIiLCJsaWIiOiJqcyIsImRhdGUiOiIyMDI2MTIyNyIsImNoYW5uZWxfaWQiOiIxNDUifQ%3D%3D
 http://120.198.95.220:9901/tsfile/live/1055_1.m3u8?key=txiptv&playlive=1&down=1
 #EXTINF:-1 group-title="卫视频道",河南卫视
+https://tvcdn.stream3.hndt.com/tv/65c4a6d5017e1000b2b6ea2500000000_transios/playlist.m3u8?wsSecret=9e9984f474f5d3069fd52900056b0c59&wsTime=1798365889&auth=eyJjbGllbnRfaWQiOiJiZDQ4NTlkY2Q3YjE0MWVlYjI5N2UyZjZiNjMzM2NlYyIsImRpc3RpbmN0X2lkIjoiMWEyYjYxYTUzMjBhYzktMDBlNzZiMWIwYTJmMGU2OC0yNjAwMTk1MS0xMDkyODAwLTFhMmI2MWE1MzIxMTNjMyIsInVzZXJfaWQiOiIiLCJsaWIiOiJqcyIsImRhdGUiOiIyMDI2MTIyNyIsImNoYW5uZWxfaWQiOiIxNDUifQ%3D%3D
 http://120.237.39.10:9901/tsfile/live/1064_1.m3u8?key=txiptv&playlive=1&down=1
 #EXTINF:-1 group-title="卫视频道",河南卫视
+https://tvcdn.stream3.hndt.com/tv/65c4a6d5017e1000b2b6ea2500000000_transios/playlist.m3u8?wsSecret=9e9984f474f5d3069fd52900056b0c59&wsTime=1798365889&auth=eyJjbGllbnRfaWQiOiJiZDQ4NTlkY2Q3YjE0MWVlYjI5N2UyZjZiNjMzM2NlYyIsImRpc3RpbmN0X2lkIjoiMWEyYjYxYTUzMjBhYzktMDBlNzZiMWIwYTJmMGU2OC0yNjAwMTk1MS0xMDkyODAwLTFhMmI2MWE1MzIxMTNjMyIsInVzZXJfaWQiOiIiLCJsaWIiOiJqcyIsImRhdGUiOiIyMDI2MTIyNyIsImNoYW5uZWxfaWQiOiIxNDUifQ%3D%3D
 http://36.136.38.87:9901/tsfile/live/0139_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="卫视频道",河南卫视
+https://tvcdn.stream3.hndt.com/tv/65c4a6d5017e1000b2b6ea2500000000_transios/playlist.m3u8?wsSecret=9e9984f474f5d3069fd52900056b0c59&wsTime=1798365889&auth=eyJjbGllbnRfaWQiOiJiZDQ4NTlkY2Q3YjE0MWVlYjI5N2UyZjZiNjMzM2NlYyIsImRpc3RpbmN0X2lkIjoiMWEyYjYxYTUzMjBhYzktMDBlNzZiMWIwYTJmMGU2OC0yNjAwMTk1MS0xMDkyODAwLTFhMmI2MWE1MzIxMTNjMyIsInVzZXJfaWQiOiIiLCJsaWIiOiJqcyIsImRhdGUiOiIyMDI2MTIyNyIsImNoYW5uZWxfaWQiOiIxNDUifQ%3D%3D
 http://120.198.95.220:9901/tsfile/live/1064_1.m3u8?key=txiptv&playlive=1&down=1
 #EXTINF:-1 group-title="卫视频道",河南卫视
+https://tvcdn.stream3.hndt.com/tv/65c4a6d5017e1000b2b6ea2500000000_transios/playlist.m3u8?wsSecret=9e9984f474f5d3069fd52900056b0c59&wsTime=1798365889&auth=eyJjbGllbnRfaWQiOiJiZDQ4NTlkY2Q3YjE0MWVlYjI5N2UyZjZiNjMzM2NlYyIsImRpc3RpbmN0X2lkIjoiMWEyYjYxYTUzMjBhYzktMDBlNzZiMWIwYTJmMGU2OC0yNjAwMTk1MS0xMDkyODAwLTFhMmI2MWE1MzIxMTNjMyIsInVzZXJfaWQiOiIiLCJsaWIiOiJqcyIsImRhdGUiOiIyMDI2MTIyNyIsImNoYW5uZWxfaWQiOiIxNDUifQ%3D%3D
 http://1.197.249.58:9901/tsfile/live/0139_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="卫视频道",河南卫视
+https://tvcdn.stream3.hndt.com/tv/65c4a6d5017e1000b2b6ea2500000000_transios/playlist.m3u8?wsSecret=9e9984f474f5d3069fd52900056b0c59&wsTime=1798365889&auth=eyJjbGllbnRfaWQiOiJiZDQ4NTlkY2Q3YjE0MWVlYjI5N2UyZjZiNjMzM2NlYyIsImRpc3RpbmN0X2lkIjoiMWEyYjYxYTUzMjBhYzktMDBlNzZiMWIwYTJmMGU2OC0yNjAwMTk1MS0xMDkyODAwLTFhMmI2MWE1MzIxMTNjMyIsInVzZXJfaWQiOiIiLCJsaWIiOiJqcyIsImRhdGUiOiIyMDI2MTIyNyIsImNoYW5uZWxfaWQiOiIxNDUifQ%3D%3D
 http://61.136.172.236:9901/tsfile/live/0139_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="卫视频道",河南卫视
+https://tvcdn.stream3.hndt.com/tv/65c4a6d5017e1000b2b6ea2500000000_transios/playlist.m3u8?wsSecret=9e9984f474f5d3069fd52900056b0c59&wsTime=1798365889&auth=eyJjbGllbnRfaWQiOiJiZDQ4NTlkY2Q3YjE0MWVlYjI5N2UyZjZiNjMzM2NlYyIsImRpc3RpbmN0X2lkIjoiMWEyYjYxYTUzMjBhYzktMDBlNzZiMWIwYTJmMGU2OC0yNjAwMTk1MS0xMDkyODAwLTFhMmI2MWE1MzIxMTNjMyIsInVzZXJfaWQiOiIiLCJsaWIiOiJqcyIsImRhdGUiOiIyMDI2MTIyNyIsImNoYW5uZWxfaWQiOiIxNDUifQ%3D%3D
 http://121.19.134.70:808/tsfile/live/1019_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="卫视频道",河南卫视
+https://tvcdn.stream3.hndt.com/tv/65c4a6d5017e1000b2b6ea2500000000_transios/playlist.m3u8?wsSecret=9e9984f474f5d3069fd52900056b0c59&wsTime=1798365889&auth=eyJjbGllbnRfaWQiOiJiZDQ4NTlkY2Q3YjE0MWVlYjI5N2UyZjZiNjMzM2NlYyIsImRpc3RpbmN0X2lkIjoiMWEyYjYxYTUzMjBhYzktMDBlNzZiMWIwYTJmMGU2OC0yNjAwMTk1MS0xMDkyODAwLTFhMmI2MWE1MzIxMTNjMyIsInVzZXJfaWQiOiIiLCJsaWIiOiJqcyIsImRhdGUiOiIyMDI2MTIyNyIsImNoYW5uZWxfaWQiOiIxNDUifQ%3D%3D
 http://121.19.134.146:808/tsfile/live/1034_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="卫视频道",河南卫视
+https://tvcdn.stream3.hndt.com/tv/65c4a6d5017e1000b2b6ea2500000000_transios/playlist.m3u8?wsSecret=9e9984f474f5d3069fd52900056b0c59&wsTime=1798365889&auth=eyJjbGllbnRfaWQiOiJiZDQ4NTlkY2Q3YjE0MWVlYjI5N2UyZjZiNjMzM2NlYyIsImRpc3RpbmN0X2lkIjoiMWEyYjYxYTUzMjBhYzktMDBlNzZiMWIwYTJmMGU2OC0yNjAwMTk1MS0xMDkyODAwLTFhMmI2MWE1MzIxMTNjMyIsInVzZXJfaWQiOiIiLCJsaWIiOiJqcyIsImRhdGUiOiIyMDI2MTIyNyIsImNoYW5uZWxfaWQiOiIxNDUifQ%3D%3D
 http://1.197.250.68:9901/tsfile/live/0139_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="卫视频道",浙江卫视
 https://ali-m-l.cztv.com/channels/lantian/channel001/1080p.m3u8
