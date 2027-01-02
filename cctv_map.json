@@ -36,7 +36,6 @@
   "https://ldcctvwbcdbd.a.bdydns.com/ldcctvwbcd/cdrmldcctv4_1/index.m3u8?b=200-2100"
  ],
  "5": [
-  "https://ldncctvwbcdtxy.liveplay.myqcloud.com/ldncctvwbcd/cdrmldcctv5_1/index.m3u8?b=200-2100",
   "https://ldocctvwbcdtxy.liveplay.myqcloud.com/ldocctvwbcd/cdrmldcctv5_1/index.m3u8?b=200-2100",
   "https://ldocctvwbcdali.v.myalicdn.com/ldocctvwbcd/cdrmldcctv5_1/index.m3u8?b=200-2100",
   "https://ldcctvwbcdks.v.kcdnvip.com/ldcctvwbcd/cdrmldcctv5_1/index.m3u8?b=200-2100"
@@ -66,13 +65,13 @@
  "8": [
   "https://ldncctvwbcdtxy.liveplay.myqcloud.com/ldncctvwbcd/cdrmldcctv8_1/index.m3u8?b=200-2100",
   "https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv8_1/index.m3u8?b=200-2100",
+  "https://ldocctvwbcdks.v.kcdnvip.com/ldocctvwbcd/cdrmldcctv8_1/index.m3u8?b=200-2100",
   "https://ldocctvwbcdtxy.liveplay.myqcloud.com/ldocctvwbcd/cdrmldcctv8_1/index.m3u8?b=200-2100",
   "https://ldocctvwbcdali.v.myalicdn.com/ldocctvwbcd/cdrmldcctv8_1/index.m3u8?b=200-2100",
   "https://ldocctvwbcdcnc.v.wscdns.com/ldocctvwbcd/cdrmldcctv8_1/index.m3u8?b=200-2100",
   "https://ldcctvwbcdbd.a.bdydns.com/ldcctvwbcd/cdrmldcctv8_1/index.m3u8?b=200-2100"
  ],
  "9": [
-  "https://ldncctvwbcdtxy.liveplay.myqcloud.com/ldncctvwbcd/cdrmldcctv9_1/index.m3u8?b=200-2100",
   "https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv9_1/index.m3u8?b=200-2100",
   "https://ldocctvwbcdks.v.kcdnvip.com/ldocctvwbcd/cdrmldcctv9_1/index.m3u8?b=200-2100",
   "https://ldocctvwbcdtxy.liveplay.myqcloud.com/ldocctvwbcd/cdrmldcctv9_1/index.m3u8?b=200-2100",
@@ -81,7 +80,6 @@
   "https://ldcctvwbcdbd.a.bdydns.com/ldcctvwbcd/cdrmldcctv9_1/index.m3u8?b=200-2100"
  ],
  "10": [
-  "https://ldncctvwbcdtxy.liveplay.myqcloud.com/ldncctvwbcd/cdrmldcctv10_1/index.m3u8?b=200-2100",
   "https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv10_1/index.m3u8?b=200-2100",
   "https://ldocctvwbcdks.v.kcdnvip.com/ldocctvwbcd/cdrmldcctv10_1/index.m3u8?b=200-2100",
   "https://ldocctvwbcdtxy.liveplay.myqcloud.com/ldocctvwbcd/cdrmldcctv10_1/index.m3u8?b=200-2100",
@@ -113,7 +111,6 @@
   "https://ldncctvwbcdtxy.liveplay.myqcloud.com/ldncctvwbcd/cdrmldcctv13_1/index.m3u8?b=200-2100",
   "https://ldncctvwbcdali.v.myalicdn.com/ldncctvwbcd/cdrmldcctv13_1/index.m3u8?b=200-2100",
   "https://ldncctvwbcdcnc.v.wscdns.com/ldncctvwbcd/cdrmldcctv13_1/index.m3u8?b=200-2100",
-  "https://ldocctvwbcdtxy.liveplay.myqcloud.com/ldocctvwbcd/cdrmldcctv13_1/index.m3u8?b=200-2100",
   "https://ldcctvwbcdbd.a.bdydns.com/ldcctvwbcd/cdrmldcctv13_1/index.m3u8?b=200-2100"
  ],
  "14": [
@@ -142,6 +139,7 @@
  "17": [
   "https://ldncctvwbcdtxy.liveplay.myqcloud.com/ldncctvwbcd/cdrmldcctv17_1/index.m3u8?b=200-2100",
   "https://ldocctvwbcdbd.a.bdydns.com/ldocctvwbcd/cdrmldcctv17_1/index.m3u8?b=200-2100",
+  "https://ldocctvwbcdks.v.kcdnvip.com/ldocctvwbcd/cdrmldcctv17_1/index.m3u8?b=200-2100",
   "https://ldocctvwbcdtxy.liveplay.myqcloud.com/ldocctvwbcd/cdrmldcctv17_1/index.m3u8?b=200-2100",
   "https://ldocctvwbcdali.v.myalicdn.com/ldocctvwbcd/cdrmldcctv17_1/index.m3u8?b=200-2100",
   "https://ldocctvwbcdcnc.v.wscdns.com/ldocctvwbcd/cdrmldcctv17_1/index.m3u8?b=200-2100",
